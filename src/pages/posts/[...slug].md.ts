@@ -1,28 +1,25 @@
-import type { CollectionEntry } from "astro:content";
-import { getCollection } from "astro:content";
+import { type CollectionEntry, getCollection } from "astro:content";
 import type { APIRoute } from "astro";
+import { SITE } from "@/config";
+import { getPath } from "@/utils/getPath";
+import { absolute, markdown } from "@/utils/markdownPages";
+import { isPublished } from "@/utils/postFilter";
 
 export async function getStaticPaths() {
-  const posts = await getCollection("blog", ({ data }) => !data.draft);
-
+  const posts = await getCollection("blog", isPublished);
   return posts.map((post) => ({
-    params: { slug: post.id },
+    params: { slug: getPath(post.id, post.filePath, false).slice(1) },
     props: { post },
   }));
 }
 
-export const GET: APIRoute = async ({ props }) => {
+export const GET: APIRoute = ({ props }) => {
   const { post } = props as { post: CollectionEntry<"blog"> };
+  const { title, author, pubDatetime, canonicalURL } = post.data;
+  const url = canonicalURL || absolute(getPath(post.id, post.filePath));
+  return markdown(`# ${title}
 
-  // Read the raw markdown content
-  const rawContent = post.body;
+[${author ?? SITE.author}](${url}) · ${pubDatetime.toISOString().slice(0, 10)}
 
-  // Return the markdown content with proper headers
-  return new Response(rawContent, {
-    status: 200,
-    headers: {
-      "Content-Type": "text/markdown; charset=utf-8",
-      "Cache-Control": "public, max-age=3600",
-    },
-  });
+${post.body ?? ""}`);
 };

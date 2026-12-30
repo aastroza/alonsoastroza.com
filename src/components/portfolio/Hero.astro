@@ -1,0 +1,127 @@
+---
+import Mail from "@/assets/icons/IconMail.svg";
+import Arrow from "@/components/Arrow.astro";
+import { links } from "@/data-links";
+import { portraitPath } from "./portrait";
+
+interface Props {
+  es: boolean;
+}
+const { es } = Astro.props;
+const ring = es ? "VER EL VIDEO" : "PLAY MY REEL";
+---
+<div class="hero">
+  <div class="intro">
+    <h1 class="poster">Alonso <br/>Astroza<span aria-hidden="true">.</span></h1>
+    {es ?
+      <p class="bio">Soy ingeniero de IA y uno de los dos <a href={links.regional}>líderes para Latinoamérica</a> del programa de embajadores de Codex de OpenAI. En Chile fundé <a href={links.iadevs}>IADevs</a> y <a href={links.codex}>Codex para&nbsp;Todos</a>, donde enseño a crear software con IA.</p> :
+      <p class="bio">I’m an AI engineer and one of two <a href={links.regional}>Latin America leads</a> for OpenAI’s Codex Ambassador program. I founded <a href={links.iadevs}>IADevs</a> and <a href={links.codex}>Codex para&nbsp;Todos</a> in Chile to teach people to build software with AI.</p>
+    }
+    <div class="actions">
+      <a class="action" href="#contact">{es ? "Hablemos" : "Get in touch"} <Mail width={19} height={19} aria-hidden="true"/></a>
+      <a class="explore" href="#work">{es ? "Ver proyectos" : "Explore my work"} <Arrow dir="down" size={19}/></a>
+    </div>
+  </div>
+  <div class="stage">
+    <svg class="art" viewBox="440 112 1010 885" preserveAspectRatio="xMidYMax meet" role="img" aria-labelledby="speaker-label">
+      <title id="speaker-label">{es ? "Alonso al micrófono en el encuentro DevDay Exchange de Santiago" : "Alonso speaking at the DevDay Exchange Community meetup in Santiago"}</title>
+      <defs>
+        <!-- Trace the original event photograph in its native 1900 × 1267 coordinate space. -->
+        <clipPath id="speaker">
+          <path d={portraitPath}/>
+        </clipPath>
+      </defs>
+      <circle class="sun" cx="935" cy="662" r="431" fill="var(--paint)"/>
+      <g class="photo" clip-path="url(#speaker)">
+        <image href="/images/work/on-stage.webp" width="1900" height="1267" preserveAspectRatio="xMidYMid meet"/>
+      </g>
+      <g class="rays" fill="none" stroke="currentColor" stroke-linecap="round">
+        <path d="M725 302q-35-34-68-51" stroke-width="12"/>
+        <path d="M777 222q-23-53-48-81" stroke-width="13"/>
+        <path d="M866 163l-1-55" stroke-width="12"/>
+      </g>
+      <g class="flourish" transform="translate(1400 633) rotate(-5)" stroke="currentColor" stroke-linecap="round" stroke-width="11" fill="none">
+        <path d="M-4 4C68 41 57 106 25 94C-27 72 65 42 59 148C57 180 39 206-5 213m27-40-31 41 40 32"/>
+      </g>
+    </svg>
+    <a class="reel" data-film="reel" href={es ? "/es/reel" : "/reel"} aria-haspopup="dialog" aria-label={es ? "Ver mi trabajo en 36 segundos" : "Play my 36-second showreel"}>
+      <svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true" class="disc-type">
+        <defs>
+          <path id="disc-top" d="M22 75a53 53 0 0 1 106 0"/>
+          <path id="disc-base" d="M11 75a64 64 0 0 0 128 0"/>
+        </defs>
+        <text text-anchor="middle" fill="currentColor">
+          <textPath href="#disc-top" startOffset="50%" textLength="140" lengthAdjust="spacing">{ring}</textPath>
+          <textPath href="#disc-base" startOffset="50%" textLength="66" lengthAdjust="spacing">00:36</textPath>
+        </text>
+        <g fill="currentColor"><circle cx="22" cy="100" r="3.2"/><circle cx="128" cy="100" r="3.2"/></g>
+      </svg>
+      <svg viewBox="0 0 34 36" class="triangle" aria-hidden="true"><path fill="currentColor" d="M4 3Q4 .2 7 2l24 14q3 2 0 4L7 34q-3 2-3-1Z"/></svg>
+    </a>
+  </div>
+</div>
+<style>
+  .hero {
+    overflow: clip;
+    position: relative;
+    isolation: isolate;
+    padding: clamp(3rem,4.5vw,5.1rem) var(--gutter);
+  }
+  .intro { width: 46%; position:relative; z-index:1; pointer-events:none; }
+  .intro > * { pointer-events:auto; }
+  h1 { font-size:clamp(5.8rem, min(10.63vw, 17.6vh),10.6rem); line-height:.99; letter-spacing:-.012em; }
+  h1 span { color:var(--accent); }
+  .bio { margin-top:clamp(1.45rem,2.1vw,2.1rem); font-size:clamp(1.1rem,1.46vw,1.45rem); line-height:1.45; max-width:39ch; letter-spacing:-.025em; text-wrap:balance; }
+  .bio a { font-weight:700; text-decoration:underline; text-decoration-color:color-mix(in srgb, currentColor 32%,transparent); text-decoration-thickness:1px; text-underline-offset:.19em; }
+  .bio a:hover { text-decoration-color:var(--accent); }
+  .actions { display:flex; align-items:center; gap:clamp(1.25rem,2.1vw,2.25rem); margin-top:clamp(1.5rem,2.3vw,2.6rem); }
+  .explore { display:inline-flex; align-items:center; gap:.5rem; font-size:1rem; font-weight:660; padding:.78rem 0; letter-spacing:-.025em; }
+  .explore :global(svg) { transition:transform .25s ease; }
+  .explore:hover :global(svg) { transform:translateY(4px); }
+  .stage { position:absolute; bottom:-1px; right:calc(var(--gutter) - 1.4vw); width:min(53vw, 52rem); height:94%; display:flex; align-items:flex-end; justify-content:center; }
+  .art { display:block; height:100%; width:auto; max-width:100%; overflow:visible; }
+  .sun { transform-origin:935px 662px; animation:rise .65s .03s cubic-bezier(.19,1,.22,1) backwards; }
+  .photo { animation:arrive .68s cubic-bezier(.19,1,.22,1) backwards; }
+  .rays, .flourish { stroke-dasharray:520; animation:draw .8s .33s ease-out backwards; }
+  .rays { stroke-dasharray:100; animation-name:rays; animation-delay:.48s; animation-duration:.33s; }
+  .reel { position:absolute; bottom:8%; right:9.7%; width:clamp(7.8rem,10.4vw,10.4rem); aspect-ratio:1; display:grid; place-items:center; background:var(--ink); color:var(--paper); border-radius:50%; transition:transform .3s ease; animation:arrive .6s .26s ease-out backwards; }
+  .reel svg { pointer-events:none; user-select:none; }
+  .disc-type { height:100%; width:100%; transform:rotate(-9deg); transition:transform .64s cubic-bezier(.2,.68,.2,1); }
+  .disc-type text { font:800 15px var(--display); }
+  .triangle { position:absolute; width:26%; margin-left:4%; transition: transform .25s ease; }
+  .reel:hover .disc-type { transform:rotate(10deg); }
+  .reel:hover .triangle { transform:scale(1.15); }
+  .reel:hover { transform:scale(1.05); }
+  .reel:focus-visible { outline:4px solid var(--foreground); outline-offset:5px; }
+  :global(html[data-theme="dark"]) .reel { background:var(--paper); color:var(--ink); }
+  @keyframes rise { from { transform:translateY(90px) scale(.83); opacity:.5; } }
+  @keyframes arrive { from { opacity:0; transform:translateY(24px); } }
+  @keyframes draw { from { stroke-dashoffset:520; } }
+  @keyframes rays { from { stroke-dashoffset:100; } }
+  @media (max-width:1100px) {
+    .intro { width:49%; }
+    .hero { padding-block:2.5rem 3.2rem; }
+    .stage { right:1.5%; width:53%; }
+    .reel { width:7.65rem; right:10.2%; }
+    .actions { gap:1rem; }
+    .actions a { font-size:.96rem; }
+    .action { padding-inline:1.1rem; }
+  }
+  @media (max-width:800px) {
+    .hero { padding-block:2.4rem 0; }
+    .intro { width:100%; text-align:center; }
+    h1 { font-size:min(21.1vw,8.8rem); }
+    .bio { margin:1.35rem auto 0; font-size:clamp(1rem,3vw,1.24rem); max-width:39ch; line-height:1.44; }
+    .actions { justify-content:center; margin-top:1.3rem; gap:1.35rem; }
+    .stage { position:relative; margin:1.35rem auto 0; width:min(88vw,29rem); height:auto; right:auto; }
+    .art { width:100%; height:auto; }
+    .reel { width:26%; bottom:8%; right:9%; }
+    .flourish { transform:translate(1408px,622px) scale(.84); }
+  }
+  @media(max-width:380px) {
+    .hero { padding-top:1.65rem; }
+    .actions { gap:1rem; }
+    .actions a { font-size:.87rem; }
+    .action { padding:.9rem 1rem; gap:.4rem; }
+  }
+</style>

@@ -1,0 +1,245 @@
+---
+import Arrow from "@/components/Arrow.astro";
+
+interface Props {
+  es: boolean;
+}
+const { es } = Astro.props;
+const photos = [
+  [
+    "hands",
+    "ChatGPT Work · UDD, Santiago",
+    es
+      ? "Revisando una app desde el teléfono de un participante."
+      : "Reviewing an app on a participant’s phone.",
+  ],
+  [
+    "demo",
+    "ChatGPT Work · UDD, Santiago",
+    es
+      ? "Cada persona trabajó en su propio problema desde el celular."
+      : "Everyone brought a different problem to solve on their phone.",
+  ],
+  [
+    "learning",
+    "ChatGPT Work · UDD, Santiago",
+    es ? "Preguntas durante la sesión práctica." : "Taking questions during the hands-on session.",
+  ],
+  [
+    "first",
+    "Codex para Todos · UDD, Santiago",
+    es
+      ? "El primer taller de la comunidad, en mayo de 2026."
+      : "The first community workshop in May 2026.",
+  ],
+  [
+    "training",
+    es
+      ? "Codex para Todos · Concepción, julio de 2026"
+      : "Codex para Todos · Concepción, July 2026",
+    es
+      ? "Una jornada para aprender Codex desde distintas disciplinas."
+      : "Teaching Codex to professionals from different fields.",
+  ],
+  [
+    "hackathon",
+    "Build Games with Codex · Santiago",
+    es ? "20 equipos en el Aula Magna de la UDD." : "20 teams in the main auditorium at UDD.",
+  ],
+  [
+    "opening",
+    "Build Games with Codex · Santiago",
+    es ? "Presentando el desafío de ocho horas." : "Introducing the eight-hour challenge.",
+  ],
+  [
+    "teams",
+    "Build Games with Codex · Santiago",
+    es ? "Desarrollo de los prototipos." : "Building the prototypes.",
+  ],
+  [
+    "metro-de-vuelta",
+    "Build Games with Codex · L4TA",
+    es
+      ? "Metro de Vuelta, el videojuego del equipo L4TA."
+      : "Metro de Vuelta, a game made by team L4TA.",
+  ],
+  [
+    "exploratec",
+    "ExploraTec · UDD, Santiago",
+    es
+      ? "Examen final de mi curso Crea tu Agente de IA."
+      : "Reviewing the final demos for my course on building AI agents.",
+  ],
+  [
+    "brieflab",
+    "BriefLab · Amelia Troncoso",
+    es
+      ? "La herramienta de Amelia para practicar diseño con encargos ficticios."
+      : "Amelia’s tool to practice designing for fictional clients.",
+  ],
+  [
+    "fit-me",
+    "Fit Me · Diego Rivera & Valentina Castillo",
+    es
+      ? "Una propuesta de vestuario para la semana según el pronóstico."
+      : "Planning outfits for the week based on the weather forecast.",
+  ],
+  [
+    "valparaiso",
+    "IADevs · Valparaíso",
+    es ? "Primera parada de la gira de 2025." : "The first stop of our 2025 conference tour.",
+  ],
+  [
+    "engineers",
+    "IADevs · Santiago",
+    es ? "Una de las charlas sobre IA en producción." : "Listening to a talk on AI in production.",
+  ],
+  [
+    "concepcion",
+    "IADevs · Concepción",
+    es ? "Cierre de la gira en la UDD." : "Closing the tour at UDD.",
+  ],
+  [
+    "audience",
+    "IADevs · Santiago",
+    es
+      ? "La conferencia de 2025 reunió a más de 200 desarrolladores en Santiago."
+      : "Over 200 developers came to the Santiago conference in 2025.",
+  ],
+  [
+    "industry",
+    "DevDay Exchange · Santiago",
+    es ? "La comunidad reunida en las oficinas de Buk." : "The community meets at Buk’s offices.",
+  ],
+  [
+    "santiago",
+    "DevDay Exchange · Santiago",
+    es
+      ? "Recibiendo a la comunidad en el encuentro de octubre de 2026."
+      : "Welcoming everyone to our October 2026 meetup.",
+  ],
+  [
+    "room",
+    "DevDay Exchange · Santiago",
+    es
+      ? "Conversación sobre el uso de agentes en empresas."
+      : "Sharing experiences of using AI agents at work.",
+  ],
+  [
+    "9punto5-codex",
+    "9punto5 · Valdivia, 2026",
+    es
+      ? "Cinco demostraciones de agentes que usan el computador. Foto de 9punto5."
+      : "Showing five ways agents can use a computer. Photo by 9punto5.",
+  ],
+  [
+    "9punto5-carrara",
+    "9punto5 · Valdivia, 2026",
+    es
+      ? "La historia de la app que hice para mi abuela. Foto de 9punto5."
+      : "Telling the story of the app I built for my grandmother. Photo by 9punto5.",
+  ],
+  [
+    "duoc-datarisas",
+    "SummIT · Duoc UC, 2025",
+    es
+      ? "Presentando DataRisas en el auditorio de Duoc UC."
+      : "Presenting DataRisas on stage at Duoc UC.",
+  ],
+];
+---
+<photo-viewer data-photos={JSON.stringify(photos)} data-pagefind-ignore>
+  <dialog aria-label={es ? "Galería de fotos" : "Photo gallery"}>
+    <div class="toolbar">
+      <span></span>
+      <form method="dialog">
+        <button autofocus type="submit" aria-label={es ? "Cerrar fotos" : "Close photos"}>
+          <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 4 16 16M4 20 20 4"/></svg>
+        </button>
+      </form>
+    </div>
+    <figure aria-live="polite" aria-atomic="true">
+      <div class="frame"></div>
+      <figcaption><strong></strong><p></p></figcaption>
+    </figure>
+    <div class="buttons">
+      <button type="button" aria-label={es ? "Foto anterior" : "Previous photo"}><Arrow dir="left" /></button>
+      <button type="button" aria-label={es ? "Siguiente foto" : "Next photo"}><Arrow dir="right" /></button>
+    </div>
+  </dialog>
+</photo-viewer>
+<script>
+  class PhotoViewer extends HTMLElement {
+    private events?: AbortController;
+    connectedCallback() {
+      const photos: [string,string,string][] = JSON.parse(this.dataset.photos!);
+      const dialog = this.querySelector("dialog")!;
+      const frame = this.querySelector<HTMLElement>(".frame")!;
+      const [prev,next] = this.querySelectorAll(".buttons button");
+      this.events = new AbortController();
+      const {signal} = this.events;
+      let index = 0;
+      let origin = 0;
+      const show = (to: number) => {
+        index = (to + photos.length) % photos.length;
+        const [name, title, caption] = photos[index];
+        this.querySelector(".toolbar span")!.textContent = (index + 1) + " / " + photos.length;
+        this.querySelector("strong")!.textContent = title;
+        this.querySelector("p")!.textContent = caption;
+        const img = new Image();
+        img.src = "/images/work/" + name + ".webp";
+        img.alt = caption;
+        frame.replaceChildren(img);
+      };
+      document.addEventListener("click", event => {
+        if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        const a = event.target instanceof Element && event.target.closest<HTMLAnchorElement>("a[data-photo]");
+        if (!a || !dialog.showModal) return;
+        const i = photos.findIndex(([photo]) => photo === a.dataset.photo);
+        if (i < 0) return;
+        event.preventDefault();
+        show(i);
+        dialog.showModal();
+      }, { signal, capture:true });
+      prev.addEventListener("click", () => show(index - 1), {signal});
+      next.addEventListener("click", () => show(index + 1), {signal});
+      dialog.addEventListener("keydown", event => {
+        if (event.key === "ArrowLeft") show(index - 1);
+        if (event.key === "ArrowRight") show(index + 1);
+      }, {signal});
+      dialog.addEventListener("click", event => {
+        if (event.target === dialog) dialog.close();
+      }, {signal});
+      frame.addEventListener("touchstart", event => {
+        origin = event.touches[0].clientX;
+      }, {signal,passive:true});
+      frame.addEventListener("touchend", event => {
+        const dx = event.changedTouches[0].clientX - origin;
+        if (Math.abs(dx) > 50 && event.touches.length === 0) show(index + (dx < 0 ? 1 : -1));
+      }, {signal,passive:true});
+      document.addEventListener("astro:before-swap", () => dialog.close(), {signal});
+    }
+    disconnectedCallback() { this.events?.abort(); }
+  }
+  if (!customElements.get("photo-viewer")) customElements.define("photo-viewer", PhotoViewer);
+</script>
+<style>
+  dialog { width:min(92%, 76rem); max-height:96svh; background:#0b0d0b; color:var(--paper); border:0; padding:0; margin:auto; }
+  dialog::backdrop { background:#0b0d0b; }
+  .toolbar { padding:0 0 .8rem; display:flex; align-items:center; justify-content:space-between; }
+  .toolbar span { font-variant-numeric:tabular-nums; font-weight:650; }
+  .frame { height:64svh; touch-action:pan-y pinch-zoom; }
+  .frame :global(img) { display:block; width:100%; height:100%; object-fit:contain; animation:photo-in .24s ease-out; }
+  @keyframes photo-in { from { opacity:.35; } }
+  button { width:46px; height:46px; display:grid; place-items:center; background:transparent; border:1px solid #ffffff6b; border-radius:50%; }
+  button:hover { background:var(--paper); color:var(--ink); }
+  button:focus-visible { outline:2px solid var(--paint); outline-offset:-3px; }
+  figcaption { margin-top:1rem; padding-right:8rem; min-height:4.2rem; font-size:1rem; }
+  p { color:#d3d2cb; }
+  .buttons { display:flex; gap:.72rem; justify-content:end; position:absolute; bottom:1.4rem; right:0; }
+  @media(max-width:740px),(max-height:540px) {
+    .frame { height:min(61svh,85vw); }
+    figcaption { padding:0; margin-bottom:1rem; }
+    .buttons { position:static; justify-content:center; }
+  }
+</style>

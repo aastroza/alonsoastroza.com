@@ -1,0 +1,123 @@
+---
+import Arrow from "@/components/Arrow.astro";
+import { films } from "./films";
+
+interface Props {
+  es: boolean;
+}
+const { es } = Astro.props;
+const playlist = films(es);
+const views = new Intl.NumberFormat(es ? "es-CL" : "en-US");
+---
+<section id="videos" aria-labelledby="videos-title">
+  <film-strip class="wrap">
+    <div class="heading">
+      <h2 id="videos-title" class="poster">{es ? "En acción" : "On camera"}<span>.</span></h2>
+      <div class="arrows" hidden>
+        <button type="button" aria-controls="playlist" aria-label={es ? "Videos anteriores" : "Previous videos"}><Arrow dir="left" size={22}/></button>
+        <button type="button" aria-controls="playlist" aria-label={es ? "Más videos" : "More videos"}><Arrow dir="right" size={22}/></button>
+      </div>
+    </div>
+    <ul id="playlist" tabindex="0" aria-label={es ? "Grabaciones" : "Recordings"}>
+      {playlist.map((film, i) => (
+        <li>
+          <a href={film.recording?.path ?? film.href} data-film={film.direct ? undefined : film.id}
+            target={film.direct ? "_blank" : undefined} rel={film.direct ? "noopener" : undefined}
+            aria-haspopup={film.direct ? undefined : "dialog"} aria-description={film.direct ? film.context : undefined}>
+            <div class="still">
+              <img src={`/images/work/${film.image}.webp`} alt="" width="660" height="440" loading={i > 1 ? "lazy" : "eager"} />
+              <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true" class="play"><circle cx="22" cy="22" r="22" fill="currentColor"/><path d="M17 13.7v16.6L31 22Z" fill="#161713"/></svg>
+              {film.length && <small>{film.length}</small>}
+            </div>
+            <p>{film.views ?
+              <>X <span>·</span> {views.format(film.views) + (es ? " vistas del post" : " post views")}</> :
+              <>YouTube <span>·</span> {film.source ?? (film.id === "interview" ? "No tan Humanos" : film.id === "lab" ? "TV USACH" : film.id === "iadevs" ? "IADevs" : "UDD")}</>}
+            </p>
+            <h3>{film.title}{film.direct && <Arrow size={17}/>}</h3>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </film-strip>
+</section>
+<script>
+  class FilmStrip extends HTMLElement {
+    private observer?: ResizeObserver;
+    private controls?: AbortController;
+
+    connectedCallback() {
+      this.controls = new AbortController();
+      const signal = this.controls.signal;
+      const list = this.querySelector("ul")!;
+      const [prev, next] = this.querySelectorAll("button");
+      const update = () => {
+        prev.disabled = list.scrollLeft < 2;
+        next.disabled = list.scrollWidth - list.clientWidth - list.scrollLeft < 2;
+      };
+      const move = (dir: number) => {
+        const gap = list.children[1].getBoundingClientRect().left - list.children[0].getBoundingClientRect().left;
+        const count = Math.max(1, Math.floor((list.clientWidth + 32) / gap));
+        list.scrollBy({ left: dir * count * gap, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+      };
+      prev.addEventListener("click", () => move(-1), { signal });
+      next.addEventListener("click", () => move(1), { signal });
+      list.addEventListener("scroll", update, { signal, passive:true });
+      list.addEventListener("keydown", event => {
+        if (event.target === list && ["ArrowRight", "ArrowLeft"].includes(event.key)) {
+          event.preventDefault();
+          move(event.key === "ArrowLeft" ? -1 : 1);
+        }
+      }, {signal});
+      this.observer = new ResizeObserver(update);
+      this.observer.observe(list);
+      this.querySelector<HTMLElement>(".arrows")!.hidden = false;
+      update();
+    }
+
+    disconnectedCallback() {
+      this.controls?.abort();
+      this.observer?.disconnect();
+    }
+  }
+  if (!customElements.get("film-strip")) customElements.define("film-strip", FilmStrip);
+</script>
+<style>
+  section { background:var(--ink); color:var(--paper); padding:clamp(2.7rem,4.6vw,5.1rem) 0 clamp(3rem,5.4vw,6.1rem); max-width:none; overflow:clip; scroll-margin-top:0; }
+  film-strip { display:block; }
+  .heading, .arrows { display:flex; align-items:center; }
+  .heading { justify-content:space-between; gap:.75rem; margin-bottom:clamp(1.6rem,2.4vw,2.5rem); }
+  h2 { font-size:clamp(3rem,5.2vw,5.4rem); letter-spacing:-.01em; }
+  h2 span { color:var(--paint); }
+  .arrows { gap:.66rem; }
+  button { display:grid; place-items:center; width:48px; height:48px; border-radius:50%; border:1px solid #fbf8f090; transition:background-color .25s, color .25s, border-color .25s; }
+  button:enabled:hover { color:var(--ink); background:var(--paper); border-color:var(--paper); }
+  button:disabled { opacity:.35; }
+  ul { --gap:clamp(1rem,1.6vw,1.6rem); display:grid; grid-auto-flow:column; gap:var(--gap); grid-auto-columns:calc((100% - 3 * var(--gap))/4); overflow-x:auto; overscroll-behavior-inline:contain; scroll-snap-type:x mandatory; scrollbar-width:none; padding:.4rem; margin:-.4rem; }
+  ul::-webkit-scrollbar { display:none; }
+  li { scroll-snap-align:start; }
+  a { position:relative; display:block; height:100%; }
+  :is(ul,a,button):focus-visible { outline:3px solid var(--paint); outline-offset:3px; }
+  .still { position:relative; aspect-ratio:1.55; background:#32332e; overflow:hidden; }
+  img { width:100%; height:100%; object-fit:cover; transition:transform .7s cubic-bezier(.22,.68,.06,1); }
+  [data-film="phone"] img { object-position:18% center; }
+  [data-film="interview"] img, [target="_blank"] img { transform:scale(1.005); }
+  .play { color:var(--paper); position:absolute; bottom:1rem; left:1rem; width:2.6rem; height:auto; transition:color .2s,transform .3s; }
+  [data-film="interview"] .play { bottom:auto; top:.7rem; left:.7rem; }
+  [data-film="interview"] small { bottom:.4rem; right:.45rem; }
+  small { position:absolute; bottom:1rem; right:1rem; font-weight:650; font-size:.78rem; line-height:1.4; padding:.12rem .38rem; background:#100f0ed9; color:white; border-radius:3px; }
+  a:is(:hover,:focus-visible) img { transform:scale(1.055); }
+  a:is(:hover,:focus-visible) .play { transform:scale(1.08); color:var(--paint); }
+  p { display:flex; gap:.42rem; align-items:center; font-size:.82rem; color:#c3c3bb; font-weight:580; margin:1.1rem 0 .4rem; }
+  h3 { font-size:clamp(1.16rem,1.56vw,1.6rem); font-weight:620; line-height:1.23; letter-spacing:-.033em; text-wrap:pretty; max-width:25ch; }
+  h3 :global(svg) { display:inline; vertical-align:middle; margin-left:.26em; }
+  @media(max-width:1000px) { ul { grid-auto-columns:calc((100% - 2 * var(--gap))/3); } }
+  @media(max-width:800px) { ul { grid-auto-columns:calc((100% - var(--gap))/2); } }
+  @media(max-width:560px) {
+    .arrows { gap:.4rem; }
+    button { height:42px; width:42px; }
+    h2 { font-size:clamp(2.2rem,10.6vw,3rem); }
+    ul { grid-auto-columns:82%; padding-inline:var(--gutter); margin-inline:calc(-1 * var(--gutter)); scroll-padding-inline:var(--gutter); }
+    h3 { font-size:1.3rem; }
+    section { padding-block:2rem 2.65rem; }
+  }
+</style>

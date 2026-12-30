@@ -3,6 +3,7 @@ import type { APIRoute } from "astro";
 import { SITE } from "@/config";
 import { generateOgImageForPost } from "@/utils/generateOgImages";
 import { getPath } from "@/utils/getPath";
+import { isPublished } from "@/utils/postFilter";
 
 export async function getStaticPaths() {
   if (!SITE.dynamicOgImage) {
@@ -10,11 +11,11 @@ export async function getStaticPaths() {
   }
 
   const posts = await getCollection("blog").then((p) =>
-    p.filter(({ data }) => !data.draft && !data.ogImage)
+    p.filter((post) => isPublished(post) && !post.data.ogImage)
   );
 
   return posts.map((post) => ({
-    params: { slug: getPath(post.id, post.filePath, false) },
+    params: { slug: getPath(post.id, post.filePath, false).slice(1) },
     props: post,
   }));
 }

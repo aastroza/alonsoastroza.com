@@ -1,0 +1,37 @@
+---
+import Footer from "@/components/Footer.astro";
+import Header from "@/components/Header.astro";
+import StructuredData from "@/components/StructuredData.astro";
+import { SITE } from "@/config";
+import Layout from "@/layouts/Layout.astro";
+import DataRisas from "./DataRisas.astro";
+import Hero from "./Hero.astro";
+import Photos from "./Photos.astro";
+import Player from "./Player.astro";
+import Resources from "./Resources.astro";
+import VideoShelf from "./VideoShelf.astro";
+import Work from "./Work.astro";
+
+interface Props {
+  es: boolean;
+}
+const { es } = Astro.props;
+const title = es
+  ? "Alonso Astroza | Ingeniero de IA, comunidades y educación"
+  : "Alonso Astroza | AI Engineer, Developer Relations & Education";
+const description = es ? SITE.descEs : SITE.desc;
+---
+<Layout title={title} description={description}>
+  <StructuredData type="WebSite" data={{ title, description }} />
+  <Header />
+  <main id="main-content" data-pagefind-body>
+    <Hero es={es} />
+    <VideoShelf es={es} />
+    <Work es={es} />
+    <DataRisas es={es} />
+    <Resources es={es} />
+  </main>
+  <Player es={es} />
+  <Photos es={es} />
+  <Footer />
+</Layout>

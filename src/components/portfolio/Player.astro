@@ -1,0 +1,202 @@
+---
+import { links } from "@/data-links";
+import { getReel } from "@/utils/reel";
+import { films } from "./films";
+import ReelMedia from "./ReelMedia.astro";
+import SourceLink from "./SourceLink.astro";
+
+interface Props {
+  es: boolean;
+}
+const { es } = Astro.props;
+// YouTube's full player seeks reliably on long conference and TV recordings.
+const playlist = films(es).filter((film) => !film.direct);
+const reel = getReel(es);
+const related: Record<string, [string, string]> = {
+  phone: [links.mobileLinkedIn, es ? "Ver en LinkedIn" : "Watch on LinkedIn"],
+  hackathon: [links.gallery, es ? "Abrir la galería de juegos" : "Browse the games"],
+  iadevs: [links.iadevs, es ? "Explorar IADevs" : "Explore IADevs"],
+  interview: [links.data, es ? "Abrir DataRisas" : "Explore DataRisas"],
+  codexDemo: [links.demoProgram, es ? "Programa de 9punto5" : "9punto5 program"],
+  carrara: [links.carraraProgram, es ? "Programa de 9punto5" : "9punto5 program"],
+  devday: [links.codex, es ? "Más encuentros" : "More events"],
+  beginnings: [links.firstWorkshop, es ? "Crónica del taller" : "Workshop notes"],
+};
+---
+<video-theater data-pagefind-ignore>
+  <dialog aria-labelledby="now-playing">
+    <div class="top">
+      <form method="dialog">
+        <button type="submit" autofocus aria-label={es ? "Cerrar video" : "Close video"}>
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="2"><path d="m4 4 16 16M4 20 20 4"/></svg>
+        </button>
+      </form>
+    </div>
+    <div class="viewer"></div>
+  </dialog>
+  <template data-clip="reel">
+    <ReelMedia reel={reel} dialog/>
+    <div class="copy">
+      <h2 id="now-playing">{reel.title}</h2>
+      <p id="reel-description">{reel.audioLabel}</p>
+      <div class="sources">
+        <SourceLink href={reel.path}>{es ? "Transcripción y proyectos" : "Transcript and projects"}</SourceLink>
+        <SourceLink href={links.email}>{es ? "Escríbeme" : "Get in touch"}</SourceLink>
+      </div>
+    </div>
+  </template>
+  {playlist.map(film => (
+    <template data-clip={film.id}>
+      <div class:list={["body", { social: film.views && !film.recording }]}>
+        {film.recording ?
+          <video class="recording" controls playsinline preload="none" src={film.recording.file} poster={film.recording.poster} width="1280" height="720" aria-labelledby="now-playing"></video> :
+          film.youtube ?
+          <iframe class="youtube" title={film.title} src={`https://www.youtube-nocookie.com/embed/${film.youtube}?autoplay=1&rel=0`} referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe> :
+          <div class="post" data-post={film.href.split("/").at(-1)}>
+            <p role="status">{es ? "Cargando publicación de X…" : "Loading post from X…"}</p>
+          </div>
+        }
+        <div class="copy">
+          <h2 id="now-playing">{film.title}</h2>
+          <p>{film.context}</p>
+          {film.views &&
+            <small>{new Intl.NumberFormat(es ? "es-CL" : "en-US").format(film.views)} {es ? "vistas de la publicación en X al 30 de diciembre de 2026." : "post views on X as of December 30, 2026."}</small>}
+          <div class="sources">
+            {film.recording && <SourceLink href={film.recording.path}>{es ? "Video y transcripción" : "Video and transcript"}</SourceLink>}
+            <SourceLink href={film.href}>{(es ? "Ver en " : "Watch on ") + (film.youtube ? "YouTube" : "X")}</SourceLink>
+            <SourceLink href={related[film.id][0]}>{related[film.id][1]}</SourceLink>
+          </div>
+        </div>
+      </div>
+    </template>
+  ))}
+</video-theater>
+<script>
+  import { prepareSubtitles } from "@/utils/videoPlayback";
+
+  type TwitterApi = {
+    widgets: {
+      createTweet: (id: string, el: HTMLElement, options: object) => Promise<HTMLElement | undefined>;
+    };
+  };
+  let widgetPromise: Promise<TwitterApi> | undefined;
+  function loadWidgets() {
+    const api = () => (window as Window & {twttr?: TwitterApi}).twttr;
+    if (api()?.widgets) return Promise.resolve(api()!);
+    return widgetPromise ??= new Promise<TwitterApi>((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://platform.twitter.com/widgets.js";
+      script.onload = () => api()?.widgets ? resolve(api()!) : reject();
+      script.onerror = () => reject();
+      document.head.append(script);
+    }).catch(error => { widgetPromise = undefined; throw error; });
+  }
+
+  class VideoTheater extends HTMLElement {
+    private events?: AbortController;
+    private postSize?: ResizeObserver;
+    connectedCallback() {
+      const dialog = this.querySelector("dialog")!;
+      const viewer = this.querySelector<HTMLElement>(".viewer")!;
+      this.events = new AbortController();
+      const { signal } = this.events;
+      document.addEventListener("click", event => {
+        if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+        const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>("a[data-film]");
+        if (!link) return;
+        const template = this.querySelector<HTMLTemplateElement>(`template[data-clip="${link.dataset.film}"]`);
+        if (!template || !dialog.showModal) return;
+        event.preventDefault();
+        viewer.replaceChildren(template.content.cloneNode(true));
+        dialog.showModal();
+        dialog.scrollTop = 0;
+        const recording = viewer.querySelector("video");
+        if (recording) {
+          prepareSubtitles(recording);
+          recording.play().catch(() => {});
+        }
+        const post = viewer.querySelector<HTMLElement>("[data-post]");
+        if (post) this.mountPost(post);
+      }, { signal, capture:true });
+      dialog.addEventListener("click", event => {
+        if (event.target !== dialog) return;
+        const box = dialog.getBoundingClientRect();
+        if (event.clientX < box.left || event.clientX > box.right ||
+          event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+      }, { signal });
+      dialog.addEventListener("close", () => {
+        this.postSize?.disconnect();
+        viewer.querySelector("video")?.pause();
+        viewer.replaceChildren();
+      }, {signal});
+      document.addEventListener("astro:before-swap", () => dialog.close(), {signal});
+    }
+
+    async mountPost(post: HTMLElement) {
+      const status = post.querySelector("p")!;
+      const fallback = () => {
+        status.textContent = document.documentElement.lang === "es"
+          ? "Usa el enlace a X para ver la grabación."
+          : "Use the X link to watch the recording.";
+      };
+      const timer = window.setTimeout(fallback, 7500);
+      try {
+        const twitter = await loadWidgets();
+        if (!post.isConnected) return;
+        // Narrow X cards can throw during layout. Size the inner widget first,
+        // and keep the full post and the native fallback links within the dialog.
+        const frame = document.createElement("div");
+        post.append(frame);
+        const fit = (width: number) => {
+          if (width < 1) return;
+          frame.style.width = Math.max(width, 375) + "px";
+          frame.style.zoom = String(Math.min(1, width / 375));
+        };
+        const style = getComputedStyle(post);
+        fit(post.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
+        this.postSize = new ResizeObserver(([entry]) => fit(entry.contentRect.width));
+        this.postSize.observe(post);
+        const tweet = await twitter.widgets.createTweet(post.dataset.post!, frame, {
+          dnt: true, conversation: "none", align: "center", theme: "dark",
+          lang: document.documentElement.lang, width: 520,
+        });
+        if (tweet) status.remove();
+        else fallback();
+      } catch { fallback(); }
+      finally { window.clearTimeout(timer); }
+    }
+    disconnectedCallback() {
+      this.postSize?.disconnect();
+      this.events?.abort();
+    }
+  }
+  if (!customElements.get("video-theater")) customElements.define("video-theater", VideoTheater);
+</script>
+<style>
+  dialog { margin:auto; padding:0; width:min(94vw,64rem,131vh); max-height:94svh; max-width:none; background:var(--ink); color:var(--paper); border:1px solid #ffffff23; border-radius:15px; overflow:auto; overscroll-behavior:contain; }
+  dialog::backdrop { background:#0a0c0ae6; }
+  dialog[open] { animation:pop .25s ease-out; }
+  @keyframes pop { from { opacity:0; transform:translateY(8px) scale(.985); } }
+  .top { display:flex; justify-content:flex-end; position:sticky; top:0; padding:.65rem 1.1rem; background:var(--ink); z-index:2; }
+  .top button { display:grid; place-items:center; border:1px solid #fff6; width:42px; height:42px; border-radius:50%; }
+  .top button:hover { background:var(--paper); color:var(--ink); }
+  .recording, .youtube { width:100%; display:block; aspect-ratio:16/9; max-height:64svh; background:#080807; }
+  .recording { height:auto; }
+  .copy { padding:1.5rem; }
+  h2 { font-size:clamp(1.5rem,2.3vw,2.2rem); line-height:1.12; letter-spacing:-.035em; font-weight:720; }
+  p { margin-top:.75rem; color:#dbd9d2; line-height:1.55; text-wrap:pretty; }
+  .sources { display:flex; gap:.4rem 1.5rem; flex-wrap:wrap; margin-top:1rem; }
+  button:focus-visible { outline-color:var(--paint); }
+  .social { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); align-items:center; }
+  .social h2 { font-size:clamp(1.8rem,3vw,2.9rem); }
+  .post { padding:0 .3rem .7rem 1.5rem; overflow-wrap:anywhere; min-height:12rem; }
+  .post p { padding:1.7rem; }
+  small { display:block; color:#abaab0; margin-top:.85rem; }
+  @media(max-width:760px) {
+    .social { display:flex; flex-direction:column; align-items:stretch; }
+    dialog:has(.social) { width:calc(100vw - 12px); }
+    .post { padding:0 .35rem; }
+    .copy { padding:1.15rem; }
+    .top { padding:.5rem 1rem; }
+  }
+</style>

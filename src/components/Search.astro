@@ -1,0 +1,139 @@
+---
+import { existsSync } from "node:fs";
+import "@pagefind/default-ui/css/ui.css";
+import Footer from "@/components/Footer.astro";
+import Header from "@/components/Header.astro";
+import { SITE } from "@/config";
+import Layout from "@/layouts/Layout.astro";
+
+interface Props {
+  es: boolean;
+}
+const { es } = Astro.props;
+const home = es ? "/es" : "/";
+const title = es ? "Buscar" : "Search";
+const description = es
+  ? "Busca un proyecto, taller o artículo."
+  : "Find a project, workshop or article.";
+const indexed = import.meta.env.PROD || existsSync("dist/pagefind/pagefind.js");
+const shortcuts = [
+  [home + "#mobile", es ? "Taller desde el celular" : "Phone workshop"],
+  [home + "#work", "Codex para Todos"],
+  [es ? "/es/reel" : "/reel", es ? "Video y transcripción" : "Reel and transcript"],
+  [home + "#iadevs", "IADevs"],
+  [home + "#events", es ? "Actividades de 2026" : "2026 events"],
+  [home + "#datarisas", "DataRisas"],
+  [home + "#code", es ? "Código" : "Code"],
+  [es ? "/es/posts" : "/posts", es ? "Artículos" : "Writing"],
+  [es ? "/es/about" : "/about", es ? "Sobre mí" : "About"],
+];
+---
+<Layout title={`${title} | ${SITE.title}`} description={description}>
+  <Header />
+  <main id="main-content" class="wrap">
+    <div>
+      <h1 class="poster">{title}<span>.</span></h1>
+      <p>{description}</p>
+    </div>
+    <site-search>
+      {indexed && <div id="pagefind-search"></div>}
+      <nav aria-label={es ? "Accesos directos" : "Shortcuts"}>
+        {shortcuts.map(([url,label]) => (<a class="paper-link" href={url}>{label}</a>))}
+      </nav>
+    </site-search>
+  </main>
+  <Footer />
+</Layout>
+<script>
+  class SiteSearch extends HTMLElement {
+    private ui?: { destroy(): void };
+    disconnectedCallback() {
+      this.ui?.destroy();
+    }
+
+    async connectedCallback() {
+      const container = this.querySelector<HTMLElement>("#pagefind-search");
+      if (!container || container.childElementCount) return;
+      const es = document.documentElement.lang === "es";
+      const params = new URLSearchParams(location.search);
+      const update = (term: string) => {
+        if (!this.isConnected) return term;
+        if (term.trim()) params.set("q", term);
+        else params.delete("q");
+        const target = location.pathname + (params.size ? "?" + params : "");
+        history.replaceState(history.state, "", target);
+        return term;
+      };
+      // @ts-expect-error The default Pagefind UI has no declaration file.
+      const { PagefindUI } = await import("@pagefind/default-ui");
+      if (!this.isConnected || container.childElementCount) return;
+      const search = new PagefindUI({
+        element: "#pagefind-search",
+        bundlePath: import.meta.env.DEV ? "/dist/pagefind/" : "/pagefind/",
+        baseUrl: "/",
+        processResult: (result: { url: string; sub_results?: { url: string }[] }) => {
+          // Match the canonical paths emitted by Astro, including heading links.
+          for (const entry of [result, ...(result.sub_results ?? [])]) {
+            entry.url = entry.url.replace(/(.)\/(?=#|$)/, "$1");
+          }
+          return result;
+        },
+        showSubResults: true,
+        showImages: false,
+        processTerm: update,
+        translations: es ? {
+          placeholder: "Busca Codex, humor o agentes",
+          clear_search: "Borrar",
+          load_more: "Más resultados",
+          search_label: "Buscar",
+          zero_results: "Sin resultados para [SEARCH_TERM]",
+          one_result: "1 resultado para [SEARCH_TERM]",
+          many_results: "[COUNT] resultados para [SEARCH_TERM]",
+          searching: "Buscando [SEARCH_TERM]…",
+        } : { placeholder: "Try Codex, speech or Magic" },
+      });
+      this.ui = search;
+      const input = container.querySelector<HTMLInputElement>(".pagefind-ui__search-input");
+      input?.setAttribute("aria-label", es ? "Buscar en el sitio" : "Search this site");
+      input?.focus({preventScroll:true});
+      input?.addEventListener("input", () => { if (!input.value.trim()) update(""); });
+      this.querySelector(".pagefind-ui__search-clear")?.addEventListener("click", () => update(""));
+      const initial = params.get("q");
+      if (initial) search.triggerSearch(initial);
+    }
+  }
+  if (!customElements.get("site-search")) customElements.define("site-search", SiteSearch);
+</script>
+<style>
+  main { display:grid; grid-template-columns:1fr 1.85fr; gap:7%; align-items:start; padding:clamp(3rem,7vw,7rem) 0 6rem; flex:1; }
+  h1 { font-size:clamp(4rem,8vw,8rem); }
+  h1 span { color:var(--accent); }
+  p { margin:1.4rem 0 0; font-size:clamp(1.12rem,1.5vw,1.4rem); letter-spacing:-.025em; }
+  site-search { display:flex; flex-direction:column; min-width:0; }
+  nav { display:flex; flex-wrap:wrap; gap:0 1.5rem; padding-top:1rem; }
+  nav a { display:inline-flex; align-items:center; min-height:44px; font-weight:590; }
+  @media(max-width:800px) {
+    main { display:block; padding-top:2rem; }
+    p { margin:1rem 0 1.75rem; }
+  }
+</style>
+<style is:global>
+  #pagefind-search {
+    --pagefind-ui-font: var(--display);
+    --pagefind-ui-text: var(--foreground);
+    --pagefind-ui-background: var(--background);
+    --pagefind-ui-border: var(--border);
+    --pagefind-ui-primary: var(--accent);
+    --pagefind-ui-tag: var(--background);
+    --pagefind-ui-border-radius: 2rem;
+    --pagefind-ui-border-width: 1px;
+  }
+  #pagefind-search input { font-weight: 500; border: 1px solid var(--foreground); }
+  #pagefind-search input:focus-visible { outline: 2px solid var(--accent); outline-offset:3px; }
+  #pagefind-search .pagefind-ui__result-title a { color:var(--accent); }
+  #pagefind-search .pagefind-ui__result-nested .pagefind-ui__result-link:before { font-family:system-ui; }
+  #pagefind-search .pagefind-ui__result:last-of-type { border-bottom:0; }
+  #pagefind-search .pagefind-ui__search-input::placeholder { opacity:1; color:var(--secondary); }
+  #pagefind-search .pagefind-ui__result-excerpt { line-height:1.6; }
+  #pagefind-search .pagefind-ui__result { overflow-wrap:anywhere; }
+</style>

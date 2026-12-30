@@ -1,65 +1,74 @@
 ---
-import { ViewTransitions } from "astro:transitions";
+import { ClientRouter } from "astro:transitions";
 import { SITE } from "@/config";
 import "@/styles/global.css";
 import Analytics from "@/components/Analytics.astro";
 
 const googleSiteVerification = import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION;
-const faviconVersion = "20260331";
+const faviconVersion = "20261230aa";
 
 export interface Props {
   title?: string;
   author?: string;
-  profile?: string;
   description?: string;
   ogImage?: string;
+  video?: { file: string; duration: number };
   canonicalURL?: string;
   pubDatetime?: Date;
   modDatetime?: Date | null;
   scrollSmooth?: boolean;
+  unlisted?: boolean;
 }
 
 const {
   title = SITE.title,
   author = SITE.author,
-  profile = SITE.profile,
   description = SITE.desc,
+  video,
   ogImage = SITE.ogImage ? `/${SITE.ogImage}` : "/og.png",
-  canonicalURL = new URL(Astro.url.pathname, Astro.url),
+  canonicalURL = new URL(Astro.url.pathname.replace(/\/$/, "") || "/", SITE.website),
   pubDatetime,
   modDatetime,
   scrollSmooth = false,
+  unlisted = false,
 } = Astro.props;
 
-const socialImageURL = new URL(ogImage, Astro.url);
-
-const structuredData = {
-  "@context": "https://schema.org",
-  "@type": "BlogPosting",
-  headline: `${title}`,
-  image: `${socialImageURL}`,
-  datePublished: `${pubDatetime?.toISOString()}`,
-  ...(modDatetime && { dateModified: modDatetime.toISOString() }),
-  author: [
-    {
-      "@type": "Person",
-      name: `${author}`,
-      ...(profile && { url: profile }),
-    },
-  ],
-};
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const es = path === "/es" || path.startsWith("/es/");
+const socialImageURL = new URL(
+  es && !Astro.props.ogImage ? "/es/social.png" : ogImage,
+  SITE.website
+);
+const basePath = es ? path.slice(3) || "/" : path;
+const localizedPage = ["/", "/about", "/posts", "/search", "/reel", "/workshop"].includes(basePath);
+const hidden = unlisted || basePath === "/search" || path === "/404" || path === "/404.html";
+const markdown = basePath === "/" ? (es ? "/es/index.md" : "/index.md") : path + ".md";
+const spanishPath = basePath === "/" ? "/es" : "/es" + basePath;
 ---
 
 <!doctype html>
-<html lang=`${SITE.lang ?? "en"}` class={`${scrollSmooth && "scroll-smooth"}`}>
+<html lang={es ? "es" : SITE.lang ?? "en"} class:list={{ "scroll-smooth": scrollSmooth }}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
     <meta name="view-transition" content="same-origin" />
     <link rel="icon" type="image/svg+xml" href={`/favicon.svg?v=${faviconVersion}`} />
-    <link rel="icon" type="image/x-icon" href={`/favicon.ico?v=${faviconVersion}`} sizes="any" />
-    <link rel="shortcut icon" href={`/favicon.ico?v=${faviconVersion}`} />
-    <link rel="canonical" href={canonicalURL} />
+
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    {((localizedPage && !hidden) || (pubDatetime && !unlisted)) && (
+      <link rel="alternate" type="text/markdown" href={new URL(markdown, SITE.website)} />
+    )}
+    {path !== "/404" && path !== "/404.html" && <link rel="canonical" href={canonicalURL} />}
+    <link rel="preload" href="/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+    {localizedPage && (
+      <>
+        <link rel="alternate" hreflang="en" href={new URL(basePath, SITE.website)} />
+        <link rel="alternate" hreflang="es" href={new URL(spanishPath, SITE.website)} />
+        <link rel="alternate" hreflang="x-default" href={new URL(basePath, SITE.website)} />
+        <link rel="preload" href="/fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+      </>
+    )}
+    {(path === "/" || path === "/es") && <link rel="preload" href="/images/work/on-stage.webp" as="image" fetchpriority="high" />}
     <meta name="generator" content={Astro.generator} />
 
     <!-- General Meta Tags -->
@@ -70,10 +79,26 @@ const structuredData = {
     <link rel="sitemap" href="/sitemap-index.xml" />
 
     <!-- Open Graph / Facebook -->
+    <meta property="og:type" content={video ? "video.other" : pubDatetime ? "article" : "website"} />
+    {video && <>
+      <meta property="og:video" content={new URL(video.file, SITE.website)} />
+      <meta property="og:video:type" content="video/mp4" />
+      <meta property="og:video:width" content="1280" />
+      <meta property="og:video:height" content="720" />
+      <meta property="video:duration" content={Math.round(video.duration).toString()} />
+    </>}
+    <meta property="og:site_name" content={SITE.title} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
+    <meta property="og:locale" content={es ? "es_CL" : "en_US"} />
+    {localizedPage && <meta property="og:locale:alternate" content={es ? "en_US" : "es_CL"} />}
     <meta property="og:url" content={canonicalURL} />
     <meta property="og:image" content={socialImageURL} />
+    <meta property="og:image:alt" content={title} />
+    {!Astro.props.ogImage && <>
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+    </>}
 
     <!-- Article Published/Modified time -->
     {
@@ -94,18 +119,15 @@ const structuredData = {
     }
 
     <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content={canonicalURL} />
-    <meta property="twitter:title" content={title} />
-    <meta property="twitter:description" content={description} />
-    <meta property="twitter:image" content={socialImageURL} />
+    <meta name="twitter:creator" content="@aastroza" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content={canonicalURL} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={socialImageURL} />
 
-    <!-- Google JSON-LD Structured data -->
-    <script
-      type="application/ld+json"
-      is:inline
-      set:html={JSON.stringify(structuredData)}
-    />
+    <meta name="twitter:image:alt" content={title} />
+    <meta name="robots" content={hidden ? "noindex,follow" : "index,follow,max-image-preview:large,max-video-preview:-1,max-snippet:-1"} />
 
     <!-- Enable RSS feed auto-discovery  -->
     <!-- https://docs.astro.build/en/recipes/rss/#enabling-rss-feed-auto-discovery -->
@@ -116,7 +138,7 @@ const structuredData = {
       href={`${SITE.website}rss.xml`}
     />
 
-    <meta name="theme-color" content="" />
+    <meta name="theme-color" content="#faf9f5" />
 
     {
       // If PUBLIC_GOOGLE_SITE_VERIFICATION is set in the environment variable,
@@ -130,14 +152,11 @@ const structuredData = {
       )
     }
 
-    <ViewTransitions />
+    <ClientRouter />
 
     <script is:inline src="/toggle-theme.js"></script>
-    
-    <!-- Twitter Widget Script -->
-    <script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>
   </head>
-  <body>
+  <body id="top">
     <slot />
     <Analytics />
   </body>
@@ -148,6 +167,6 @@ const structuredData = {
   body {
     margin: 0;
     width: 100%;
-    height: 100%;
+
   }
 </style>

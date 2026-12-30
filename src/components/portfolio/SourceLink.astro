@@ -1,0 +1,14 @@
+---
+import Arrow from "@/components/Arrow.astro";
+
+interface Props {
+  href: string;
+}
+const { href } = Astro.props;
+---
+<a class="source" href={href} target={href.startsWith("https:") ? "_blank" : undefined} rel="noopener"><slot /> <Arrow size={17} /></a>
+<style>
+  .source { display:inline-flex; align-items:center; gap:.35rem; min-height:44px; padding:.55rem 0; font-weight:650; text-decoration:underline; text-underline-offset:.26em; }
+  .source:hover { text-decoration-color:var(--paint); }
+  .source:focus-visible { outline-color:var(--paint); }
+</style>

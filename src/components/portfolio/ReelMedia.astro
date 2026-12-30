@@ -1,0 +1,46 @@
+---
+import { type getReel, reelDuration } from "@/utils/reel";
+
+interface Props {
+  reel: ReturnType<typeof getReel>;
+  dialog?: boolean;
+}
+const { reel, dialog = false } = Astro.props;
+const es = reel.lang === "es";
+---
+<video
+  id={dialog ? undefined : "reel"}
+  class="showreel"
+  controls
+  playsinline
+  preload="none"
+  poster={reel.poster}
+  width="1280"
+  height="720"
+  data-duration={reelDuration}
+  aria-label={dialog ? undefined : reel.title}
+  aria-labelledby={dialog ? "now-playing" : undefined}
+  aria-describedby={dialog ? "reel-description" : "video-info"}
+>
+  <source media="(max-width: 600px) and (orientation: portrait)" src={reel.mobileFile} type="video/mp4" data-poster={reel.mobilePoster}/>
+  <source src={reel.file} type="video/mp4"/>
+  <track kind="subtitles" src={reel.subtitles} srclang="en" label="English" default={!es}/>
+  <track kind="descriptions" src={`/media/reel-descriptions-${reel.lang}.vtt`} srclang={reel.lang} label={es ? "Descripción visual" : "Visual description"}/>
+</video>
+<style>
+  video { display:block; width:100%; height:auto; aspect-ratio:auto 16/9; background:#080807; }
+  video:not(#reel) { max-height:64svh; }
+  video::cue {
+    font-family: system-ui, sans-serif;
+    background-color: rgb(10 12 12 / 88%);
+    color:white;
+    font-weight:550;
+    text-shadow:none;
+  }
+  @media (max-width:680px) {
+    video:not(:fullscreen)::cue { font-size:clamp(13px,3.85vw,18px); }
+  }
+  @media (max-width:600px) and (orientation:portrait) {
+    video { aspect-ratio:auto 4/5; }
+  }
+</style>

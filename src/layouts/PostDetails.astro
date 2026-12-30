@@ -56,7 +56,7 @@ if (!ogImageUrl && SITE.dynamicOgImage) {
 }
 
 // Resolve OG image URL (or fallback to SITE.ogImage / default `og.png`)
-const ogImage = ogImageUrl ? new URL(ogImageUrl, Astro.url.origin).href : undefined;
+const ogImage = ogImageUrl ? new URL(ogImageUrl, SITE.website).href : undefined;
 
 // Generate the canonical URL - always use the full path with year
 const postPath = getPath(post.id, post.filePath, true);
@@ -73,39 +73,41 @@ const layoutProps = {
   canonicalURL: computedCanonicalURL,
   ogImage,
   scrollSmooth: true,
+  unlisted: post.data.unlisted,
 };
 
 /* ========== Prev/Next Posts ========== */
 
-const allPosts = posts.map(({ data: { title }, id }) => ({
-  slug: id,
+const allPosts = posts.map(({ data: { title }, id, filePath }) => ({
+  id,
+  href: getPath(id, filePath),
   title,
 }));
 
-const currentPostIndex = allPosts.findIndex((a) => a.slug === post.id);
+const currentPostIndex = allPosts.findIndex((a) => a.id === post.id);
 
-const prevPost = currentPostIndex !== 0 ? allPosts[currentPostIndex - 1] : null;
-const nextPost = currentPostIndex !== allPosts.length ? allPosts[currentPostIndex + 1] : null;
+const prevPost = currentPostIndex > 0 ? allPosts[currentPostIndex - 1] : null;
+const nextPost = currentPostIndex >= 0 ? allPosts[currentPostIndex + 1] : null;
 
 // Calculate word count for structured data
 const wordCount = (post.body ?? "").split(/\s+/).length;
 ---
 
 <Layout {...layoutProps}>
-  <StructuredData 
-    type="BlogPosting" 
+  <StructuredData
+    type="BlogPosting"
     data={{
       title,
       description,
       author,
       pubDatetime,
       modDatetime,
-      url: Astro.url.href,
+      url: computedCanonicalURL,
       ogImage,
       tags,
       wordCount,
       readingTime
-    }} 
+    }}
   />
   <Header />
   <BackButton />
@@ -115,15 +117,17 @@ const wordCount = (post.body ?? "").split(/\s+/).length;
       "mx-auto w-full max-w-3xl px-4 pb-12",
       { "mt-8": !SITE.showBackButton },
     ]}
-    data-pagefind-body
+    data-pagefind-body={!post.data.unlisted || undefined}
   >
+    <div id="reading-progress" class="fixed top-0 inset-x-0 h-1 z-20 bg-accent origin-left scale-x-100" style="transform:scaleX(0)" aria-hidden="true"></div>
     <h1
       transition:name={slugifyStr(title)}
-      class="inline-block text-2xl font-bold text-accent sm:text-3xl"
+      class="headline"
     >
       {title}
     </h1>
-    <div class="flex items-center justify-between gap-4 mt-2 mb-6">
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-2 mt-5 mb-7">
+      {author === SITE.author ? <a class="paper-link font-semibold" href="/about" rel="author">{author}</a> : <span>{author}</span>}
       <div class="flex items-center gap-3">
         <Datetime {pubDatetime} {modDatetime} {timezone} size="lg" />
         {
@@ -135,9 +139,8 @@ const wordCount = (post.body ?? "").split(/\s+/).length;
           )
         }
       </div>
-      <EditPost class="max-sm:hidden" {hideEditPost} {post} />
     </div>
-    <article id="article" class="mx-auto prose mt-6 max-w-3xl">
+    <article id="article" data-post class="mx-auto prose mt-6 max-w-3xl">
       {
         heroImage && (
           <img
@@ -151,17 +154,20 @@ const wordCount = (post.body ?? "").split(/\s+/).length;
       <Content />
     </article>
 
-    <NewsletterForm />
+    <div data-pagefind-ignore>
+      <NewsletterForm />
+    </div>
 
     <hr class="my-8 border-dashed" />
 
-    <EditPost class="sm:hidden" {hideEditPost} {post} />
+    <div data-pagefind-ignore><EditPost {hideEditPost} {post} /></div>
 
-    <ul class="mt-4 mb-8 sm:my-8">
+    <ul class="mt-4 mb-8 sm:my-8" aria-label="Topics">
       {tags.map((tag) => <Tag tag={slugifyStr(tag)} tagName={tag} />)}
     </ul>
 
     <div
+      data-pagefind-ignore
       class="flex flex-col items-center justify-between gap-6 sm:flex-row sm:items-end sm:gap-4"
     >
       <ShareLinks />
@@ -178,16 +184,14 @@ const wordCount = (post.body ?? "").split(/\s+/).length;
     <hr class="my-6 border-dashed" />
 
     <!-- Previous/Next Post Buttons -->
-    <div 
-      data-pagefind-ignore 
+    <div
+      data-pagefind-ignore
       class="flex flex-col sm:flex-row justify-between gap-6"
-      data-prev-url={prevPost ? `/posts/${prevPost.slug}` : ''}
-      data-next-url={nextPost ? `/posts/${nextPost.slug}` : ''}
     >
       {
         prevPost && (
           <a
-            href={`/posts/${prevPost.slug}`}
+            href={prevPost.href}
             class="flex gap-2 hover:opacity-75 items-start"
             id="prev-post-link"
           >
@@ -202,7 +206,7 @@ const wordCount = (post.body ?? "").split(/\s+/).length;
       {
         nextPost && (
           <a
-            href={`/posts/${nextPost.slug}`}
+            href={nextPost.href}
             class="flex gap-2 hover:opacity-75 items-start justify-end text-right ml-auto"
             id="next-post-link"
           >
@@ -219,292 +223,106 @@ const wordCount = (post.body ?? "").split(/\s+/).length;
   <Footer />
 </Layout>
 
-<script is:inline data-astro-rerun>
-  /** Create a progress indicator
-   *  at the top */
-  function createProgressBar() {
-    // Create the main container div
-    const progressContainer = document.createElement("div");
-    progressContainer.className =
-      "progress-container fixed top-0 z-10 h-1 w-full bg-background";
+<script>
+  function initArticle() {
+    const article = document.querySelector("#article[data-post]");
+    if (!article || article.hasAttribute("data-ready")) return;
+    article.setAttribute("data-ready", "");
+    const controller = new AbortController();
+    const { signal } = controller;
+    document.addEventListener("astro:before-swap", () => controller.abort(), { once: true });
 
-    // Create the progress bar div
-    const progressBar = document.createElement("div");
-    progressBar.className = "progress-bar h-1 w-0 bg-accent";
-    progressBar.id = "myBar";
+    const progress = document.querySelector<HTMLElement>("#reading-progress");
+    const updateProgress = () => {
+      if (!progress) return;
+      const height = document.documentElement.scrollHeight - innerHeight;
+      const fraction = Math.max(0, Math.min(1, scrollY / (height || 1)));
+      progress.style.transform = "scaleX(" + fraction + ")";
+    };
+    document.addEventListener("scroll", updateProgress, { signal, passive: true });
+    window.addEventListener("resize", updateProgress, { signal });
+    updateProgress();
 
-    // Append the progress bar to the progress container
-    progressContainer.appendChild(progressBar);
-
-    // Append the progress container to the document body or any other desired parent element
-    document.body.appendChild(progressContainer);
-  }
-  createProgressBar();
-
-  /** Update the progress bar
-   *  when user scrolls */
-  function updateScrollProgress() {
-    document.addEventListener("scroll", () => {
-      const winScroll =
-        document.body.scrollTop || document.documentElement.scrollTop;
-      const height =
-        document.documentElement.scrollHeight -
-        document.documentElement.clientHeight;
-      const scrolled = (winScroll / height) * 100;
-      if (document) {
-        const myBar = document.getElementById("myBar");
-        if (myBar) {
-          myBar.style.width = scrolled + "%";
-        }
-      }
-    });
-  }
-  updateScrollProgress();
-
-  /** Attaches links to headings in the document,
-   *  allowing sharing of sections easily */
-  function addHeadingLinks() {
-    const headings = Array.from(
-      document.querySelectorAll("h2, h3, h4, h5, h6"),
-    );
-    for (const heading of headings) {
+    for (const heading of article.querySelectorAll("h2[id],h3[id],h4[id],h5[id],h6[id]")) {
       heading.classList.add("group");
       const link = document.createElement("a");
-      link.className =
-        "heading-link ml-2 opacity-0 group-hover:opacity-100 focus:opacity-100";
+      link.className = "heading-link ml-2 opacity-0 group-hover:opacity-100 focus:opacity-100";
       link.href = "#" + heading.id;
-
-      const span = document.createElement("span");
-      span.ariaHidden = "true";
-      span.innerText = "#";
-      link.appendChild(span);
-      heading.appendChild(link);
+      link.setAttribute("aria-label", "Link to " + heading.textContent?.trim());
+      link.textContent = "#";
+      heading.append(link);
     }
-  }
-  addHeadingLinks();
 
-  /** Attaches copy buttons to code blocks in the document,
-   * allowing users to copy code easily. */
-  function attachCopyButtons() {
-    const copyButtonLabel = "Copy";
-    const codeBlocks = Array.from(document.querySelectorAll("pre"));
-
-    for (const codeBlock of codeBlocks) {
+    for (const block of article.querySelectorAll("pre")) {
+      block.tabIndex = 0;
+      const code = block.querySelector("code");
+      if (!code || !navigator.clipboard?.writeText) continue;
       const wrapper = document.createElement("div");
       wrapper.style.position = "relative";
-
-      const copyButton = document.createElement("button");
-      copyButton.className =
-        "copy-code absolute right-3 -top-3 rounded bg-muted px-2 py-1 text-xs leading-4 text-foreground font-medium";
-      copyButton.innerHTML = copyButtonLabel;
-      codeBlock.setAttribute("tabindex", "0");
-      codeBlock.appendChild(copyButton);
-
-      // wrap codebock with relative parent element
-      codeBlock?.parentNode?.insertBefore(wrapper, codeBlock);
-      wrapper.appendChild(codeBlock);
-
-      copyButton.addEventListener("click", async () => {
-        await copyCode(codeBlock, copyButton);
-      });
-    }
-
-    async function copyCode(block, button) {
-      const code = block.querySelector("code");
-      const text = code?.innerText;
-
-      await navigator.clipboard.writeText(text ?? "");
-
-      // visual feedback that task is completed
-      button.innerText = "Copied";
-
-      setTimeout(() => {
-        button.innerText = copyButtonLabel;
-      }, 700);
-    }
-  }
-  attachCopyButtons();
-
-  /** Scrolls the document to the top when
-   * the "Back to Top" button is clicked. */
-  function backToTop() {
-    document.querySelector("#back-to-top")?.addEventListener("click", () => {
-      document.body.scrollTop = 0; // For Safari
-      document.documentElement.scrollTop = 0; // For Chrome, Firefox, IE and Opera
-    });
-  }
-  backToTop();
-
-  /* Go to page start after page swap */
-  document.addEventListener("astro:after-swap", () =>
-    window.scrollTo({ left: 0, top: 0, behavior: "instant" }),
-  );
-
-  /** Add lazy loading to all images in the article */
-  function addLazyLoading() {
-    const article = document.querySelector("#article");
-    if (!article) return;
-    
-    const images = article.querySelectorAll("img:not([loading])");
-    images.forEach((img) => {
-      img.setAttribute("loading", "lazy");
-    });
-  }
-  addLazyLoading();
-
-  /** Keyboard navigation for posts */
-  function setupKeyboardNavigation() {
-    const navContainer = document.querySelector('[data-prev-url]');
-    if (!navContainer) return;
-    
-    const prevUrl = navContainer.getAttribute('data-prev-url');
-    const nextUrl = navContainer.getAttribute('data-next-url');
-    
-    document.addEventListener('keydown', (e) => {
-      // Ignore if user is typing in an input, textarea, or contenteditable
-      if (e.target.matches('input, textarea, [contenteditable="true"]')) return;
-      
-      // J key for next post
-      if (e.key === 'j' && nextUrl) {
-        window.location.href = nextUrl;
-      }
-      // K key for previous post
-      else if (e.key === 'k' && prevUrl) {
-        window.location.href = prevUrl;
-      }
-    });
-  }
-  setupKeyboardNavigation();
-
-  /** Process YouTube and Twitter embeds */
-  function processEmbeds() {
-    const article = document.querySelector("#article");
-    if (!article) return;
-
-    // Look for YouTube embeds
-    const youtubeEmbedRegex = /\{% youtube (https:\/\/[^\s]+|[a-zA-Z0-9_-]+) %\}/g;
-    
-    let foundYoutubeEmbeds = false;
-    
-    // Helper to extract a YouTube video ID from various URL formats
-    const extractYouTubeId = (input) => {
-      let videoId = input;
-      try {
-        if (videoId.includes("youtube.com/watch")) {
-          const url = new URL(videoId);
-          videoId = url.searchParams.get("v") || "";
-        } else if (videoId.includes("youtu.be/")) {
-          videoId = videoId.split("youtu.be/")[1]?.split("?")[0] || "";
-        } else if (videoId.includes("youtube.com/embed/")) {
-          videoId = videoId.split("youtube.com/embed/")[1]?.split("?")[0] || "";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "copy-code absolute right-3 -top-3 rounded bg-muted px-3 py-2 text-xs text-foreground font-medium";
+      button.textContent = "Copy";
+      button.setAttribute("aria-label", "Copy code");
+      button.setAttribute("aria-live", "polite");
+      block.before(wrapper);
+      wrapper.append(block, button);
+      button.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(code.textContent ?? "");
+          button.textContent = "Copied";
+        } catch {
+          const selection = window.getSelection();
+          selection?.selectAllChildren(code);
+          button.textContent = "Select and copy";
         }
-      } catch (_) {
-        // If URL parsing fails, fall back to the raw input
-      }
-      return videoId;
-    };
-
-    // 1) Pre-pass: replace whole-paragraph shortcodes (most common case)
-    const pNodes = article.querySelectorAll("p");
-    pNodes.forEach((p) => {
-      const text = (p.textContent || "").trim();
-      const ytMatch = text.match(/\{% youtube (https:\/\/[^\s]+|[a-zA-Z0-9_-]+) %\}/);
-
-      if (ytMatch && ytMatch[1]) {
-        foundYoutubeEmbeds = true;
-        const videoId = extractYouTubeId(ytMatch[1]);
-        const container = document.createElement("div");
-        container.className = "youtube-embed-container";
-        container.innerHTML = `
-          <iframe
-            width="560"
-            height="315"
-            src="https://www.youtube.com/embed/${videoId}"
-            title="YouTube video player"
-            frameborder="0"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowfullscreen
-          ></iframe>
-        `;
-        p.replaceWith(container);
-      }
-    });
-
-    // 2) Fallback: process any remaining text nodes that still contain shortcodes
-    const walker = document.createTreeWalker(
-      article,
-      NodeFilter.SHOW_TEXT,
-      null,
-      false,
-    );
-
-    const textNodes = [];
-    let node;
-    while ((node = walker.nextNode())) {
-      textNodes.push(node);
+        setTimeout(() => { button.textContent = "Copy"; }, 1800);
+      };
     }
+    document.querySelector("#back-to-top")?.addEventListener("click", () => window.scrollTo(0, 0));
+    document.addEventListener("keydown", event => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]")) return;
+      if (event.key === "j") document.getElementById("next-post-link")?.click();
+      if (event.key === "k") document.getElementById("prev-post-link")?.click();
+    }, { signal });
 
-    textNodes.forEach((textNode) => {
-      let content = textNode.textContent;
-      let hasChanges = false;
-
-      // Process YouTube embeds
-      content = content.replace(youtubeEmbedRegex, (match, videoId) => {
-        foundYoutubeEmbeds = true;
-        hasChanges = true;
-        videoId = extractYouTubeId(videoId);
-
-        return `<div class="youtube-embed-container">
-            <iframe
-              width="560"
-              height="315"
-              src="https://www.youtube.com/embed/${videoId}"
-              title="YouTube video player"
-              frameborder="0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowfullscreen
-            ></iframe>
-          </div>`;
-      });
-
-      if (hasChanges) {
-        // Replace the text node with HTML content
-        const tempDiv = document.createElement("div");
-        tempDiv.innerHTML = content;
-
-        // Replace the text node with the new HTML elements
-        const parent = textNode.parentNode;
-        while (tempDiv.firstChild) {
-          parent.insertBefore(tempDiv.firstChild, textNode);
-        }
-        parent.removeChild(textNode);
+    // Preserve legacy YouTube shortcodes. Keep literal code examples untouched.
+    const nodes: Text[] = [];
+    const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const text = walker.currentNode as Text;
+      if (text.data.includes("{% youtube ") && !text.parentElement?.closest("pre, code, script")) nodes.push(text);
+    }
+    for (const node of nodes) {
+      const fragment = document.createDocumentFragment();
+      let offset = 0;
+      for (const match of node.data.matchAll(/\{% youtube (\S+) %\}/g)) {
+        const id = match[1].match(/(?:^|v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})(?:$|[?&#/])/)?.[1];
+        if (!id) continue;
+        const iframe = document.createElement("iframe");
+        iframe.src = "https://www.youtube-nocookie.com/embed/" + id;
+        iframe.title = "YouTube video player";
+        iframe.loading = "lazy";
+        iframe.allowFullscreen = true;
+        iframe.className = "my-8 aspect-video w-full";
+        fragment.append(node.data.slice(offset, match.index), iframe);
+        offset = (match.index ?? 0) + match[0].length;
       }
-    });
+      if (offset) {
+        fragment.append(node.data.slice(offset));
+        node.replaceWith(fragment);
+      }
+    }
+    if (article.querySelector(".twitter-tweet")) {
+      if (window.twttr?.widgets) window.twttr.widgets.load();
+      else {
+        const script = document.createElement("script");
+        script.src = "https://platform.twitter.com/widgets.js";
+        script.async = true;
+        document.head.append(script);
+      }
+    }
   }
-
-  // Run the embed processing
-  processEmbeds();
-  
-  // Also run after astro navigation
-  document.addEventListener("astro:page-load", processEmbeds);
+  document.addEventListener("astro:page-load", initArticle);
 </script>
-
-<style>
-  .youtube-embed-container {
-    margin: 2rem 0;
-    position: relative;
-    width: 100%;
-    padding-bottom: 56.25%; /* 16:9 aspect ratio */
-    height: 0;
-    overflow: hidden;
-  }
-
-  .youtube-embed-container iframe {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    border: 0;
-  }
-</style>

@@ -1,7 +1,8 @@
 // @ts-check
 import { defineConfig } from "astro/config";
 import mdx from "@astrojs/mdx";
-import sitemap, { ChangeFreqEnum } from "@astrojs/sitemap";
+import { readFileSync, existsSync } from "node:fs";
+import sitemap from "@astrojs/sitemap";
 import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
 import remarkToc from "remark-toc";
@@ -29,130 +30,60 @@ export default defineConfig({
   },
   integrations: [
     mdx(),
-	    sitemap({
-	      filter: (page) => {
-	        // Always exclude archives if not showing them
-	        if (!SITE.showArchives && page.endsWith("/archives")) return false;
-        
-        // Optionally exclude tag pages to reduce sitemap bloat
-        // Uncomment the following line to exclude all tag pages:
-        // if (page.includes("/tags/")) return false;
-        
-        return true;
+    sitemap({
+      filter: (page) => {
+        const path = new URL(page).pathname.replace(/\/$/, "");
+        if (!SITE.showArchives && path === "/archives") return false;
+        if (path.startsWith("/page/") || ["/search", "/es/search", "/posts/structured-generation-benchmark"].includes(path)) return false;
+        if (!path.startsWith("/posts/") && !path.startsWith("/tags/")) return true;
+        const html = new URL(`./dist${path}/index.html`, import.meta.url);
+        return !existsSync(html) || !readFileSync(html, "utf8").includes('name="robots" content="noindex');
       },
-	      serialize: (item) => {
-	        // Remove trailing slash from URL if present (except for root)
-	        if (item.url.endsWith('/') && item.url !== SITE.website + '/') {
-	          item.url = item.url.slice(0, -1);
-	        }
-	        
-	        const url = item.url;
-	        
-	        // Set defaults
-	        item.changefreq = ChangeFreqEnum.MONTHLY;
-	        item.priority = 0.5;
-	        
-	        // Homepage - highest priority, frequent updates
-	        if (url === SITE.website || url === SITE.website + '/') {
-	          item.priority = 1.0;
-	          item.changefreq = ChangeFreqEnum.DAILY;
-	          item.lastmod = new Date().toISOString();
-	        }
-	        // Main section pages
-	        else if (url.endsWith('/posts') || url.endsWith('/about') || url.endsWith('/search')) {
-	          item.priority = 0.9;
-	          item.changefreq = ChangeFreqEnum.WEEKLY;
-	        }
-	        // Recent blog posts (2024-2025)
-	        else if (url.includes('/posts/2025') || url.includes('/posts/2024')) {
-	          item.priority = 0.8;
-	          item.changefreq = ChangeFreqEnum.WEEKLY;
-	        }
-	        // Somewhat recent posts (2020-2023)
-	        else if (url.includes('/posts/2023') || url.includes('/posts/2022') || 
-	                 url.includes('/posts/2021') || url.includes('/posts/2020')) {
-	          item.priority = 0.6;
-	          item.changefreq = ChangeFreqEnum.MONTHLY;
-	        }
-	        // Older posts (2010-2019)
-	        else if (url.includes('/posts/201')) {
-	          item.priority = 0.4;
-	          item.changefreq = ChangeFreqEnum.YEARLY;
-	        }
-	        // Tag pages - low priority
-	        else if (url.includes('/tags/')) {
-	          item.priority = 0.1;
-	          item.changefreq = ChangeFreqEnum.YEARLY;
-	        }
-	        // Pagination pages
-	        else if (url.match(/\/page\/\d+$/)) {
-	          item.priority = 0.4;
-	          item.changefreq = ChangeFreqEnum.WEEKLY;
-	        }
-	        
-	        // Note: lastmod dates for individual posts would need to be set
-	        // from the actual post data, which requires more complex integration
-        
-        return item;
-      }
     }),
     react(),
     AstroPWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.ico", "favicon.svg", "avatar.jpeg"],
+      includeAssets: ["favicon.ico", "favicon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png"],
       manifest: {
         name: "Alonso Astroza",
         short_name: "Alonso",
-        description: "Personal website and notes by Alonso Astroza.",
-        theme_color: "#006cac",
-        background_color: "#fdfdfd",
+        description: SITE.desc,
+        theme_color: "#ffda21",
+        background_color: "#faf9f5",
         display: "standalone",
         orientation: "portrait",
         scope: "/",
         start_url: "/",
         icons: [
           {
-            src: "favicon.svg",
+            src: "/favicon.svg",
             sizes: "any",
             type: "image/svg+xml",
           },
           {
-            src: "favicon.ico",
+            src: "/favicon.ico",
             sizes: "48x48",
             type: "image/x-icon",
           },
           {
-            src: "avatar.jpeg",
+            src: "/icon-192.png",
             sizes: "192x192",
-            type: "image/jpeg",
+            type: "image/png",
             purpose: "any",
           },
           {
-            src: "avatar.jpeg",
+            src: "/icon-512.png",
             sizes: "512x512",
-            type: "image/jpeg",
+            type: "image/png",
             purpose: "any maskable",
           },
         ],
       },
       workbox: {
-        navigateFallback: "/404",
+        navigateFallback: null,
+        globIgnores: ["**/index.png", "**/social.png", "images/blog/**", "images/work/**", "media/**"],
         globPatterns: ["**/*.{css,js,html,svg,png,jpg,jpeg,gif,webp,woff,woff2,ttf,eot,ico}"],
         runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: "CacheFirst",
-            options: {
-              cacheName: "google-fonts-cache",
-              expiration: {
-                maxEntries: 10,
-                maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
-              },
-              cacheableResponse: {
-                statuses: [0, 200],
-              },
-            },
-          },
           {
             urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp)$/,
             handler: "CacheFirst",
@@ -167,7 +98,7 @@ export default defineConfig({
         ],
       },
       devOptions: {
-        enabled: true,
+        enabled: false,
         suppressWarnings: true,
         navigateFallbackAllowlist: [/^\//],
       },
@@ -184,7 +115,7 @@ export default defineConfig({
     },
     plugins: [tailwindcss()],
     optimizeDeps: {
-      exclude: ["@resvg/resvg-js"],
+      exclude: ["@resvg/resvg-js", "@pagefind/default-ui"],
     },
   },
 });

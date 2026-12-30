@@ -6,13 +6,14 @@ import Header from "@/components/Header.astro";
 import { SITE } from "@/config";
 import Layout from "@/layouts/Layout.astro";
 import getPostsByGroupCondition from "@/utils/getPostsByGroupCondition";
+import postFilter from "@/utils/postFilter";
 
-// Redirect to 404 page if `showArchives` config is false
+// Keep links to the original archive working when the year view is hidden.
 if (!SITE.showArchives) {
-  return Astro.redirect("/404");
+  return Astro.redirect("/posts", 301);
 }
 
-const posts = await getCollection("blog", ({ data }) => !data.draft);
+const posts = await getCollection("blog", postFilter);
 
 const months = [
   "January",

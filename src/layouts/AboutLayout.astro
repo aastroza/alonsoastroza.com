@@ -1,26 +1,170 @@
 ---
+import Arrow from "@/components/Arrow.astro";
 import Footer from "@/components/Footer.astro";
 import Header from "@/components/Header.astro";
-import { SITE } from "@/config";
+import StructuredData from "@/components/StructuredData.astro";
+import { links } from "@/data-links";
 import Layout from "./Layout.astro";
 
-export interface Props {
-  frontmatter: {
-    title: string;
-    description?: string;
-  };
+interface Props {
+  frontmatter: { title: string; description: string };
 }
-
 const { frontmatter } = Astro.props;
+const es = Astro.url.pathname.startsWith("/es/");
+// Match evidence links in both biographies, independently of the heading translations.
+const portraits = [
+  {
+    image: "opening",
+    alt: es
+      ? "Alonso Astroza en el escenario de Build Games with Codex"
+      : "Alonso Astroza on stage at Build Games with Codex",
+    caption: "Build Games with Codex · Santiago, 2026",
+    position: "56% 50%",
+    size: [1120, 747],
+  },
+  {
+    anchor: links.regional,
+    image: "9punto5-carrara",
+    alt: es ? "Alonso en la conferencia 9punto5" : "Alonso speaking at 9punto5",
+    caption: "9punto5 · Valdivia, 2026",
+    position: "24% 50%",
+    size: [720, 480],
+  },
+  {
+    anchor: links.credits,
+    image: "duoc-portrait",
+    alt: es ? "Alonso presenta DataRisas en Duoc UC" : "Alonso presenting DataRisas at Duoc UC",
+    caption: "DataRisas · SummIT Duoc UC, 2025",
+    position: "50% 0%",
+    size: [1024, 1536],
+  },
+  {
+    anchor: links.udd,
+    image: "exploratec",
+    alt: es
+      ? "Alonso conversa con sus estudiantes en la muestra ExploraTec"
+      : "Alonso with his students at the ExploraTec showcase",
+    caption: "ExploraTec · UDD, 2026",
+    position: "4% 50%",
+    size: [1100, 618],
+  },
+];
 ---
-
-<Layout title={`${frontmatter.title} | ${SITE.title}`} description={frontmatter.description}>
+<Layout title={frontmatter.title} description={frontmatter.description}>
+  <StructuredData type="ProfilePage" data={frontmatter} />
   <Header />
-  <main id="main-content" class="mx-auto w-full max-w-3xl px-4 pb-12">
-    <section id="about" class="prose mb-28 max-w-3xl prose-img:border-0 mt-8">
-      <h1 class="text-2xl tracking-wider sm:text-3xl">{frontmatter.title}</h1>
-      <slot />
-    </section>
+  <main id="main-content" class="wrap" data-pagefind-body>
+    <profile-portraits class="profile">
+      <div class="portrait">
+        {portraits.map(({ image, alt, position, anchor, size }, i) => (
+          <img alt={alt} src={`/images/work/${image}.webp`} data-anchor={anchor}
+            aria-hidden={i > 0 ? "true" : "false"} style={{ "--focus": position }}
+            fetchpriority={i ? "low" : "high"} loading={i ? "lazy" : "eager"} width={size[0]} height={size[1]} />
+        ))}
+        <svg class="flourish" viewBox="0 0 150 140" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" aria-hidden="true">
+          <path d="M32 109Q10 127 4 134M50 90q-33-17-45-4M75 64Q40 35 39 13M100 47Q109 20 123 8"/>
+        </svg>
+      </div>
+      <p class="caption">{portraits.map(({ caption }, i) => <span hidden={i > 0}>{caption}</span>)}</p>
+      <div class="actions" data-pagefind-ignore>
+        <a class="action" href={links.email}>{es ? "Escríbeme" : "Get in touch"} <Arrow size={18}/></a>
+        <a href={links.github} class="line-link">GitHub <Arrow size={17}/></a>
+        <a href={links.resume} class="line-link" target="_blank" rel="noopener">{es ? "Ver mi CV" : "View résumé"} <Arrow size={17}/></a>
+      </div>
+    </profile-portraits>
+    <div class="about">
+      <h1 class="poster">{es ? "Soy Alonso" : "I’m Alonso"}<span>.</span></h1>
+      <article class="prose" id="article"><slot /></article>
+      <div class="actions" data-pagefind-ignore>
+        <a class="action" href={links.linkedin}>LinkedIn <Arrow size={17}/></a>
+        <a class="line-link" href={links.github}>GitHub <Arrow size={17}/></a>
+        <a class="line-link" href={links.x}>@aastroza <Arrow size={17}/></a>
+      </div>
+    </div>
   </main>
   <Footer />
 </Layout>
+<script>
+  class ProfilePortraits extends HTMLElement {
+    private events?: AbortController;
+    connectedCallback() {
+      const photos = [...this.querySelectorAll<HTMLImageElement>(".portrait img")];
+      const captions = this.querySelectorAll<HTMLElement>(".caption span");
+      const paragraphs = photos.map(({ dataset }) => dataset.anchor
+        ? document.querySelector(`#article a[href="${dataset.anchor}"]`)?.closest("p")
+        : null);
+      const sticky = matchMedia("(min-width:901px) and (min-height:735px)");
+      let current = 0;
+      const follow = () => {
+        let next = 0;
+        if (sticky.matches) {
+          const line = Math.min(520, window.innerHeight * .48);
+          paragraphs.forEach((p, i) => {
+            if (p && p.getBoundingClientRect().top <= line) next = i;
+          });
+        }
+        if (current === next) return;
+        photos[current].setAttribute("aria-hidden", "true");
+        captions[current].hidden = true;
+        photos[next].setAttribute("aria-hidden", "false");
+        captions[next].hidden = false;
+        current = next;
+      };
+      this.events = new AbortController();
+      const { signal } = this.events;
+      window.addEventListener("scroll", follow, {passive:true, signal});
+      window.addEventListener("resize", follow, {signal});
+      follow();
+    }
+    disconnectedCallback() { this.events?.abort(); }
+  }
+  if (!customElements.get("profile-portraits")) customElements.define("profile-portraits", ProfilePortraits);
+</script>
+<style>
+  main { display:grid; gap:8%; grid-template-columns:minmax(0, .86fr) minmax(0, 1.12fr); padding:clamp(3rem,6.2vw,6.5rem) 0 6.6rem; }
+  .profile { display:block; min-width:0; align-self:start; }
+  .about { min-width:0; }
+  .portrait { display:grid; position:relative; isolation:isolate; margin:1rem .8rem 0 0; }
+  .portrait::before { content:""; background:var(--paint); position:absolute; inset:0; z-index:-1; transform:rotate(-4deg); }
+  .portrait img { grid-area:1/1; display:block; width:100%; height:auto; aspect-ratio:1/.97; object-fit:cover; object-position:var(--focus); }
+  .portrait img[aria-hidden="true"] { display:none; opacity:0; }
+  @media(min-width:901px) and (min-height:735px) {
+    .profile:defined .portrait img { display:block; }
+    @media(prefers-reduced-motion:no-preference) {
+      .portrait img { transition:opacity .26s ease-in-out; }
+    }
+  }
+  .flourish { position:absolute; top:-8%; left:-8%; width:22%; color:var(--foreground); }
+  .caption { color:var(--secondary); font-size:.9rem; margin-top:1.8rem; }
+  .actions { display:flex; flex-wrap:wrap; gap:.35rem 1.8rem; align-items:center; margin-top:1.66rem; }
+  h1 { font-size:clamp(4rem,8.2vw,8.4rem); margin-bottom:1.9rem; }
+  h1 span { color:var(--accent); }
+  #article { max-width:60ch; font-size:clamp(1.06rem,1.22vw,1.18rem); }
+  #article > :global(p:first-child) { font-size:clamp(1.3rem,1.86vw,1.75rem); letter-spacing:-.03em; line-height:1.39; font-weight:560; }
+  #article :global(p) { text-wrap:pretty; margin:1rem 0; }
+  #article :global(blockquote) { margin:2.1rem 0; padding:0 0 0 1.3rem; border-left:.32rem solid var(--accent); font-style:normal; font-weight:600; opacity:1; font-size:clamp(1.23rem,1.56vw,1.52rem); letter-spacing:-.026em; line-height:1.36; }
+  #article :global(blockquote p)::before, #article :global(blockquote p)::after { content:none; }
+  #article :global(blockquote p:last-child) { font-size:.94rem; font-weight:480; letter-spacing:-.01em; margin-top:.63rem; }
+  #article :global(blockquote p:first-child) { margin-bottom:0; }
+  #article :global(h2) { font-size:clamp(1.65rem,2.4vw,2.3rem); margin:2.45rem 0 1.1rem; line-height:1.16; text-wrap:balance; letter-spacing:-.046em; }
+  @media(min-width:901px) and (min-height:735px) {
+    .profile { position:sticky; top:3.75rem; max-width:54svh; }
+  }
+  @media(max-width:900px) {
+    main { display:flex; flex-direction:column; gap:2.1rem; max-width:42rem; padding:2.4rem 0 4rem; }
+    .profile { width:100%; }
+    .portrait { margin:.65rem 3% 0; }
+    .portrait img { aspect-ratio:1.52; object-position:50% 47%; }
+    .flourish { width:16%; left:-6%; }
+    .caption { margin-top:1.4rem; padding-left:3%; font-size:.8rem; }
+    .profile .actions { display:none; }
+    h1 { margin-bottom:1.2rem; font-size:min(17vw,6.5rem); }
+    .actions { gap:.4rem 1.15rem; }
+    .actions a { font-size:.93rem; }
+  }
+  @media print {
+    main { display:block; width:100%; padding:0; }
+    .profile, .actions { display:none; }
+    #article { font-size:11pt; max-width:none; }
+  }
+</style>

@@ -1,0 +1,158 @@
+---
+import { getCollection } from "astro:content";
+import Arrow from "@/components/Arrow.astro";
+import { links } from "@/data-links";
+import { getPath } from "@/utils/getPath";
+import postFilter from "@/utils/postFilter";
+import { featuredTalks } from "./films";
+
+interface Props {
+  es: boolean;
+}
+const { es } = Astro.props;
+const posts = await getCollection("blog", postFilter);
+const postUrl = (slug: string) => {
+  const post = posts.find(({ id }) => id.endsWith(slug));
+  return post ? getPath(post.id, post.filePath) : "/posts";
+};
+const talks = featuredTalks(es).map(({ talkTitle, title, context, venue, length, href }) => ({
+  title: talkTitle ?? title,
+  text: context,
+  venue: `${venue} · ${length}`,
+  url: href,
+}));
+const writing = [
+  {
+    title: es
+      ? "Cuando la tarea es crear tu propia app"
+      : "When the assignment is to build your own app",
+    venue: es ? "Substack · Julio de 2026" : "Substack · July 2026 · Spanish",
+    text: es
+      ? "Lo que aprendí al pedirles a mis estudiantes que hicieran una herramienta para ellos mismos."
+      : "What I learned when students built software for themselves.",
+    url: links.substackCourse,
+  },
+  {
+    title: es ? "Codex y un mazo de Magic" : "Building a Magic deck with Codex",
+    venue: es ? "Substack · Junio de 2026" : "Blog · June 2026",
+    text: es
+      ? "Un amigo me desafió a encontrar un combo para una carta nueva. Así comprobé que funcionaba."
+      : "A friend challenged me to find a combo for a new card. Here’s how I checked that it actually worked.",
+    url: es
+      ? links.substackDeck
+      : postUrl("finding-a-real-shang-chi-combo-with-codex-and-scryfall"),
+  },
+  {
+    title: es ? "¿De qué nos reímos los chilenos?" : "Structured Generation Benchmark",
+    venue: es ? "Substack · Junio de 2024" : "Blog · April 2024",
+    text: es
+      ? "Cómo empezamos a analizar los chistes del Festival de Viña con inteligencia artificial en 2024."
+      : "An experiment with the Outlines community on getting language models to call the right function.",
+    url: es ? links.substackHumor : postUrl("structured-generation-benchmark"),
+  },
+];
+const code = [
+  {
+    title: "Shiaaa",
+    venue: "FastHTML · UDD",
+    text: es
+      ? "Creamos una herramienta colaborativa para corregir transcripciones de audio en español chileno."
+      : "We built a tool for volunteers to correct transcription errors in Chilean Spanish audio.",
+    url: links.shiaaaCode,
+  },
+  {
+    title: "TVTXT",
+    venue: es ? "Visión y voz · Prototipo" : "Vision and speech · Prototype",
+    text: es
+      ? "Mi prototipo convierte una transmisión de TV en un guion de cine en tiempo real."
+      : "My prototype turns a live TV broadcast into a screenplay as it airs.",
+    url: links.tvtxt,
+  },
+  {
+    title: "Explorador Constitucional",
+    venue: "La Tercera · CRiSSLab",
+    text: es
+      ? "Desarrollé con el equipo el motor de búsqueda para comparar textos constitucionales chilenos."
+      : "I co-built the search engine that helped readers compare Chilean constitutional texts.",
+    url: links.explorer,
+  },
+];
+const sections = [
+  {
+    id: "code",
+    title: es ? "Código" : "Code",
+    items: code,
+    label: es ? "Mi GitHub" : "My GitHub",
+    url: links.github,
+  },
+  {
+    id: "talks",
+    title: es ? "Charlas" : "On stage",
+    items: talks,
+    label: es ? "Mi trayectoria" : "More about me",
+    url: es ? "/es/about" : "/about",
+  },
+  {
+    id: "writing",
+    title: es ? "Artículos" : "Writing",
+    items: writing,
+    label: es ? "Todos los artículos" : "All writing",
+    url: es ? "/es/posts" : "/posts",
+  },
+];
+---
+<section id="resources" aria-label={es ? "Código, charlas y artículos" : "Code, talks and writing"}>
+  <div class="wrap">
+    {sections.map(({ id, title, items, label, url }) => (
+      <div class="column" id={id}>
+        <h2 class="poster">{title}<span>.</span></h2>
+        <ul>
+          {items.map(item => (
+            <li>
+              <a href={item.url} target={id === "talks" ? "_blank" : undefined} rel="noopener">
+                <small>{item.venue}</small>
+                <h3>{item.title}</h3>
+                <p>{item.text}</p>
+                <Arrow dir={item.url.startsWith("/") ? "right" : "up-right"} size={23} />
+              </a>
+            </li>
+          ))}
+        </ul>
+        <a class="line-link" href={url}>{label} <Arrow dir={url.startsWith("/") ? "right" : "up-right"} size={17} /></a>
+      </div>
+    ))}
+  </div>
+</section>
+<style>
+  section { padding:clamp(4rem,6.5vw,7rem) 0; color:white; background:var(--blue); max-width:none; }
+  .wrap { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:5%; }
+  .column { display:flex; flex-direction:column; align-items:flex-start; }
+  h2 { font-size:clamp(3rem,4.8vw,5rem); margin-bottom:2.4rem; }
+  h2 span { color:var(--paint); }
+  ul { width:100%; margin-bottom:1.2rem; }
+  li { border-top:1px solid #fff6; }
+  li a { display:grid; grid-template-columns:1fr auto; gap:.48rem 1rem; padding:1.55rem 0; }
+  li a :global(svg) { grid-area:2/2; margin-top:.25rem; transition:transform .25s; }
+  li a:hover :global(svg) { transform:translate(3px,-3px); }
+  small { grid-column:1/-1; font-weight:650; font-size:.82rem; color:#d5e2ff; }
+  h3 { font-size:clamp(1.25rem,1.62vw,1.6rem); font-weight:690; line-height:1.2; letter-spacing:-.038em; text-wrap:pretty; }
+  p { grid-column:1/-1; max-width:43ch; font-size:clamp(1rem,1.14vw,1.1rem); color:#e3eaff; letter-spacing:-.01em; line-height:1.46; text-wrap:pretty; }
+  .line-link { margin-top:auto; }
+  a:focus-visible { outline-color:var(--paint); }
+  a:hover { color:var(--paint); }
+  @media(min-width:951px) {
+    @supports(grid-template-rows:subgrid) {
+      .column { display:grid; grid-template-rows:subgrid; grid-row:span 5; }
+      ul { display:contents; }
+      .line-link { justify-self:start; margin-top:.7rem; }
+    }
+  }
+  @media(max-width:950px) {
+    .wrap { grid-template-columns:1fr; gap:3rem; max-width:40rem; }
+    h2 { font-size:min(12.5vw,4.8rem); margin-bottom:1.6rem; }
+    ul { margin-bottom:0; }
+    p { max-width:100%; }
+    li a { padding:1.27rem 0; }
+    section { padding:3.7rem 0 3.1rem; }
+  }
+</style>

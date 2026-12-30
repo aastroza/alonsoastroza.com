@@ -4,7 +4,7 @@
 
 <!-- Vercel Analytics -->
 <script>
-  if (typeof window !== 'undefined' && import.meta.env.PROD) {
+  if (import.meta.env.PROD && !["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
     import('@vercel/analytics').then(({ inject }) => {
       inject();
     });
@@ -13,7 +13,7 @@
 
 <!-- Vercel Speed Insights -->
 <script>
-  if (typeof window !== 'undefined' && import.meta.env.PROD) {
+  if (import.meta.env.PROD && !["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
     import('@vercel/speed-insights').then(({ injectSpeedInsights }) => {
       injectSpeedInsights();
     });

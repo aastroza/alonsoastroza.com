@@ -1,0 +1,202 @@
+---
+import Arrow from "@/components/Arrow.astro";
+import Footer from "@/components/Footer.astro";
+import Header from "@/components/Header.astro";
+import StructuredData from "@/components/StructuredData.astro";
+import { links } from "@/data-links";
+import Layout from "@/layouts/Layout.astro";
+import { getReel } from "@/utils/reel";
+import { getWorkshop } from "@/utils/workshop";
+import ReelMedia from "./ReelMedia.astro";
+
+interface Props {
+  es: boolean;
+  workshop?: boolean;
+}
+const { es, workshop = false } = Astro.props;
+const film = workshop ? getWorkshop(es) : getReel(es);
+const length = new Date(Math.round(film.duration) * 1000).toISOString().slice(14, 19);
+const title = workshop
+  ? es
+    ? "Un taller de IA desde el celular | Alonso Astroza en la UDD"
+    : "Teaching AI from a phone | Alonso Astroza at UDD"
+  : es
+    ? "Alonso Astroza en 36 segundos | Talleres y proyectos de IA"
+    : "Alonso Astroza in 36 seconds | AI workshops and projects";
+---
+<Layout title={title} description={film.description} ogImage={film.poster} video={film}>
+  <StructuredData type="VideoObject" data={film} />
+  <Header />
+  <main id="main-content" class="wrap" data-pagefind-body>
+    <div class="intro">
+      <h1 class:list={{ compact: workshop && !es }}>{film.title}<span>.</span></h1>
+      <p>{film.intro}</p>
+      <a class="action" href={links.email}>{es ? "Escríbeme" : "Get in touch"} <Arrow size={18}/></a>
+    </div>
+    <div class="screen">
+      <div class="stage">
+        {"mobileFile" in film ? <ReelMedia reel={film}/> :
+          <video id="workshop" controls playsinline preload="none" src={film.file} poster={film.poster} width="1280" height="720" aria-label={film.title} aria-describedby="video-info" data-duration={film.duration}></video>
+        }
+        <button hidden type="button" class="play" aria-label={(es ? "Reproducir " : "Play ") + film.title + " · " + length} aria-describedby="video-info">
+          <span><svg width="15" height="18" viewBox="0 0 15 18" aria-hidden="true"><path fill="currentColor" d="M1 .5L15 9 1 17.5Z"/></svg>{length}</span>
+        </button>
+      </div>
+      {"mobileFile" in film ? (
+        <p id="video-info">{film.audioLabel}</p>
+      ) : (
+        <p id="video-info">
+          <a class="paper-link" href={links.mobileArticle}>{es ? "Ingeniería UDD" : "UDD School of Engineering"}</a> · {es ? "5 de septiembre de 2026 · Subtítulos en español" : "September 5, 2026 · Spanish with English subtitles"}
+        </p>
+      )}
+    </div>
+    <div class="transcript">
+      <div class="side">
+        <h2>{workshop ? (es ? "Transcripción" : "Transcript") : (es ? "Transcripción y proyectos" : "Transcript and projects")}</h2>
+        {"note" in film &&
+          <>
+            <p>{film.note}</p>
+            <a class="line-link" href={links.mobile}>{es ? "Publicación en X" : "Post on X"} <Arrow size={16}/></a>
+            <a class="line-link" href={es ? "/es/reel" : "/reel"}>{es ? "Ver mi reel" : "Watch my reel"} <Arrow size={16}/></a>
+          </>
+        }
+      </div>
+      <ol>
+        {film.chapters.map(item => (
+          <li>
+            <a class="seek" href={film.path + "?t=" + item.start} data-start={item.start} aria-label={(es ? "Ver desde " : "Play from ") + item.label + " · " + item.title}>
+              <svg aria-hidden="true" viewBox="0 0 10 12" width="10" height="12" fill="currentColor"><path d="m0 0 10 6-10 6z"/></svg>
+              {item.label}
+            </a>
+            <div>
+              {"speaker" in item && <h3>{item.speaker}</h3>}
+              <p>{item.text}</p>
+              {"link" in item && <a class="line-link" href={item.href}>{item.link} <Arrow size={16}/></a>}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </main>
+  <Footer />
+</Layout>
+<script>
+  import { prepareSubtitles } from "@/utils/videoPlayback";
+
+  document.addEventListener("astro:page-load", () => {
+    const player = document.querySelector<HTMLVideoElement>("main video[data-duration]");
+    if (!player) return;
+    prepareSubtitles(player);
+    const portrait = player.querySelector<HTMLSourceElement>("source[media]");
+    if (portrait?.dataset.poster && matchMedia(portrait.media).matches) {
+      player.poster = portrait.dataset.poster;
+    }
+    const chapters = document.querySelectorAll<HTMLAnchorElement>("a.seek");
+    // A seek before loadedmetadata can be lost, especially on WebKit.
+    let pending: number | undefined;
+    player.addEventListener("loadedmetadata", () => {
+      if (pending !== undefined) player.currentTime = pending;
+      pending = undefined;
+    }, { once:true });
+    const seek = (time: number) => {
+      if (!Number.isFinite(time) || time < 0 || time >= Number(player.dataset.duration)) return;
+      if (player.readyState < HTMLMediaElement.HAVE_METADATA) {
+        pending = time;
+        if (player.preload === "none") player.preload = "metadata";
+        return;
+      }
+      player.currentTime = time;
+    };
+    const initial = Number(new URLSearchParams(location.search).get("t"));
+    // Keep native controls for deep links, for visitors without JS and after the first play.
+    const play = document.querySelector<HTMLButtonElement>(".stage button.play");
+    const showControls = () => {
+      if (play) play.hidden = true;
+      player.controls = true;
+    };
+    if (initial > 0 && initial < Number(player.dataset.duration)) {
+      // A cached MP4 can finish its first seek at frame zero on WebKit.
+      // Retry only a failed initial jump, never a later change made by the viewer.
+      player.addEventListener("seeked", () => {
+        if (initial < .25 || player.currentTime > .15 || !player.paused) return;
+        requestAnimationFrame(() => {
+          if (player.isConnected && player.paused && !player.seeking && player.currentTime < .15)
+            player.currentTime = initial;
+        });
+      }, { once:true });
+      seek(initial);
+    } else if (play && player.paused && !player.error && !player.currentTime) {
+      play.hidden = false;
+      player.controls = false;
+      player.addEventListener("play", showControls, { once:true });
+      player.addEventListener("error", showControls, { once:true });
+      play.onclick = () => {
+        showControls();
+        player.play().catch(() => {});
+        player.focus({preventScroll:true});
+      };
+    }
+    chapters.forEach(link => {
+      link.onclick = event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        showControls();
+        seek(Number(link.dataset.start));
+        history.replaceState(history.state, "", link.href);
+        player.play().catch(() => {});
+        player.focus({preventScroll:true});
+        player.scrollIntoView({behavior:"instant", block:"center"});
+      };
+    });
+    const update = () => {
+      for (const [i, link] of chapters.entries()) {
+        const current = player.currentTime >= Number(link.dataset.start)
+          && (!chapters[i + 1] || player.currentTime < Number(chapters[i + 1].dataset.start));
+        if (current) link.setAttribute("aria-current", "time");
+        else link.removeAttribute("aria-current");
+      }
+    };
+    update();
+    player.addEventListener("timeupdate", update);
+  });
+</script>
+<style>
+  main { padding:clamp(2.2rem,5.5vw,6rem) 0 6rem; display:grid; grid-template-columns:1fr 1.95fr; gap:5rem 6%; align-items:start; }
+  .intro { align-self:center; }
+  h1 { margin-bottom:1.35rem; font:400 clamp(3.4rem,5.15vw,5.6rem)/1.04 var(--poster); text-transform:uppercase; letter-spacing:-.015em; text-wrap:balance; }
+  h1 span { color:var(--accent); }
+  @media(min-width:901px) { h1.compact { font-size:min(4.2vw,4.1rem); } }
+  .intro p, li p { font-size:clamp(1.07rem,1.34vw,1.3rem); letter-spacing:-.023em; text-wrap:pretty; }
+  .action { margin-top:1.8rem; }
+  .stage { position:relative; }
+  .play:not([hidden]) { position:absolute; inset:0; display:flex; align-items:flex-end; padding:4.5%; cursor:pointer; background:linear-gradient(0deg,rgba(0,0,0,.25),transparent 33%); }
+  .play span { display:flex; align-items:center; gap:.68em; font:800 clamp(.93rem,1.28vw,1.22rem) var(--display); letter-spacing:-.024em; background:var(--paint); color:var(--ink); padding:.91em 1.3em .91em 1.24em; border-radius:50px; transition:transform .2s ease; }
+  .play:hover span { transform:scale(1.06); }
+  .play:focus-visible { outline:3px solid var(--accent); outline-offset:4px; }
+  #workshop { width:100%; height:auto; aspect-ratio:16/9; display:block; background:var(--ink); }
+  .side p { font-size:1rem; color:var(--secondary); margin:.7rem 0 .9rem; max-width:29ch; }
+  .side .line-link { display:flex; width:fit-content; min-height:38px; }
+  h3 { margin:.1rem 0 .6rem; font-weight:720; font-size:1.12rem; letter-spacing:-.02em; }
+  .screen p { color:var(--secondary); margin-top:.8rem; font-size:.92rem; }
+  .transcript { display:grid; grid-column:1/-1; grid-template-columns:subgrid; }
+  h2 { align-self:start; margin-top:1.76rem; font-weight:680; font-size:1.24rem; line-height:1.25; letter-spacing:-.03em; }
+  li { display:grid; grid-template-columns:5.5rem auto; gap:1.5rem; padding:1.75rem 0 1.16rem; border-top:1px solid var(--border); align-items:start; }
+  .seek { display:flex; align-items:center; min-height:44px; margin-top:-.45rem; gap:.65rem; color:var(--accent); font-variant-numeric:tabular-nums; font-weight:740; }
+  .line-link { font-size:.93rem; }
+  .seek:hover, .seek[aria-current] { text-decoration:underline; text-underline-offset:.23em; }
+  li:has(.seek[aria-current]) { border-color:var(--accent); }
+  @media(max-width:900px) {
+    main { display:flex; flex-direction:column; gap:2.1rem; padding:2rem 0 3rem; }
+    .transcript { display:block; }
+    .screen { order:1; width:100%; }
+    .intro { order:2; width:100%; }
+    .transcript { order:3; }
+    .side { margin-bottom:1.1rem; }
+    .side p { max-width:none; }
+    .side .line-link { display:inline-flex; margin-right:1.2rem; }
+    h1 { font-size:clamp(2.8rem,12vw,5rem); }
+    h2 { margin: .9rem 0 1rem; }
+    li { grid-template-columns:4.4rem auto; gap:.88rem; }
+    .line-link { justify-content:start; }
+  }
+</style>

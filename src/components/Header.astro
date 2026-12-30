@@ -1,169 +1,115 @@
 ---
-import IconArchive from "@/assets/icons/IconArchive.svg";
-import IconMenuDeep from "@/assets/icons/IconMenuDeep.svg";
-import IconMoon from "@/assets/icons/IconMoon.svg";
-import IconSearch from "@/assets/icons/IconSearch.svg";
-import IconSunHigh from "@/assets/icons/IconSunHigh.svg";
-import IconX from "@/assets/icons/IconX.svg";
-import { SITE } from "@/config";
-import Hr from "./Hr.astro";
-import LinkButton from "./LinkButton.astro";
+import GitHub from "@/assets/icons/IconGitHub.svg";
+import Moon from "@/assets/icons/IconMoon.svg";
+import Search from "@/assets/icons/IconSearch.svg";
+import Sun from "@/assets/icons/IconSunHigh.svg";
+import Arrow from "@/components/Arrow.astro";
+import Mark from "@/components/Mark.astro";
+import { links } from "@/data-links";
 
-const { pathname } = Astro.url;
-
-// Remove trailing slash from current pathname if exists
-const currentPath = pathname.endsWith("/") && pathname !== "/" ? pathname.slice(0, -1) : pathname;
-
-const isActive = (path: string) => {
-  const currentPathArray = currentPath.split("/").filter((p) => p.trim());
-  const pathArray = path.split("/").filter((p) => p.trim());
-
-  return currentPath === path || currentPathArray[0] === pathArray[0];
-};
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const es = path === "/es" || path.startsWith("/es/");
+const home = es ? "/es" : "/";
+const about = es ? "/es/about" : "/about";
+const alternate =
+  ["/about", "/posts", "/search", "/reel", "/workshop"].find((suffix) => path.endsWith(suffix)) ??
+  "";
+const other = es ? alternate || "/" : "/es" + alternate;
+const navigation = [
+  [home + "#work", es ? "Proyectos" : "Work"],
+  [home + "#videos", "Videos"],
+  [es ? "/es/posts" : "/posts", es ? "Artículos" : "Writing"],
+  [about, es ? "Sobre mí" : "About"],
+];
 ---
-
-<header>
-  <a
-    id="skip-to-content"
-    href="#main-content"
-    class="absolute -top-full left-16 z-50 bg-background px-3 py-2 text-accent backdrop-blur-lg transition-all focus:top-4"
-  >
-    Skip to content
-  </a>
-  <div
-    id="nav-container"
-    class="mx-auto flex max-w-3xl flex-col items-center justify-between sm:flex-row"
-  >
-    <div
-      id="top-nav-wrap"
-      class="relative flex w-full items-baseline justify-between bg-background p-4 sm:items-center sm:py-6"
-    >
-      <a
-        href="/"
-        class="absolute py-1 text-2xl leading-7 font-semibold whitespace-nowrap sm:static"
-      >
-        {SITE.title}
-      </a>
-      <nav
-        id="nav-menu"
-        class="flex w-full flex-col items-center sm:ml-2 sm:flex-row sm:justify-end sm:space-x-4 sm:py-0"
-      >
-        <button
-          id="menu-btn"
-          class="focus-outline self-end p-2 sm:hidden"
-          aria-label="Open Menu"
-          aria-expanded="false"
-          aria-controls="menu-items"
-        >
-          <IconX id="close-icon" class="hidden" />
-          <IconMenuDeep id="menu-icon" />
-        </button>
-        <ul
-          id="menu-items"
-          class:list={[
-            "mt-4 grid w-44 grid-cols-2 place-content-center gap-2",
-            "[&>li>a]:block [&>li>a]:px-4 [&>li>a]:py-3 [&>li>a]:text-center [&>li>a]:font-medium [&>li>a]:hover:text-accent sm:[&>li>a]:px-2 sm:[&>li>a]:py-1",
-            "hidden",
-            "sm:mt-0 sm:ml-0 sm:flex sm:w-auto sm:gap-x-5 sm:gap-y-0",
-          ]}
-        >
-          <li class="col-span-2">
-            <a href="/posts" class:list={{ "active-nav": isActive("/posts") }}>
-              Posts
-            </a>
-          </li>
-          <!-- <li class="col-span-2">
-            <a href="/tags" class:list={{ "active-nav": isActive("/tags") }}>
-              Tags
-            </a>
-          </li> -->
-          <li class="col-span-2">
-            <a href="/about" class:list={{ "active-nav": isActive("/about") }}>
-              About
-            </a>
-          </li>
-          {
-            SITE.showArchives && (
-              <li class="col-span-2">
-                <LinkButton
-                  href="/archives"
-                  class:list={[
-                    "focus-outline flex justify-center p-3 sm:p-1",
-                    {
-                      "active-nav [&>svg]:stroke-accent": isActive("/archives"),
-                    },
-                  ]}
-                  ariaLabel="archives"
-                  title="Archives"
-                >
-                  <IconArchive class="hidden sm:inline-block" />
-                  <span class="sm:sr-only">Archives</span>
-                </LinkButton>
-              </li>
-            )
-          }
-          <li class="col-span-1 flex items-center justify-center">
-            <LinkButton
-              href="/search"
-              class:list={[
-                "focus-outline flex p-3 sm:p-1",
-                { "[&>svg]:stroke-accent": isActive("/search") },
-              ]}
-              ariaLabel="search"
-              title="Search"
-            >
-              <IconSearch />
-              <span class="sr-only">Search</span>
-            </LinkButton>
-          </li>
-          {
-            SITE.lightAndDarkMode && (
-              <li class="col-span-1 flex items-center justify-center">
-                <button
-                  id="theme-btn"
-                  class="focus-outline relative size-12 p-4 sm:size-8 hover:[&>svg]:stroke-accent"
-                  title="Toggles light & dark"
-                  aria-label="auto"
-                  aria-live="polite"
-                >
-                  <IconMoon class="absolute top-[50%] left-[50%] -translate-[50%] scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />
-                  <IconSunHigh class="absolute top-[50%] left-[50%] -translate-[50%] scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" />
-                </button>
-              </li>
-            )
-          }
-        </ul>
+<header class="masthead wrap">
+  <a id="skip-to-content" href="#main-content" class="sr-only focus:not-sr-only">{es ? "Saltar al contenido" : "Skip to content"}</a>
+  <a class="brand" href={home} aria-label={es ? "Alonso Astroza, inicio" : "Alonso Astroza, home"}><Mark /></a>
+  <nav class="main-nav" aria-label={es ? "Principal" : "Main"}>
+    {navigation.map(([url, label]) => (
+      <a href={url} aria-current={path === url ? "page" : undefined}>{label}</a>
+    ))}
+  </nav>
+  <div class="controls">
+    <a class="tool github" href={links.github} aria-label="GitHub" title="GitHub"><GitHub width={21} height={21} /></a>
+    <a href={es ? "/es/search" : "/search"} aria-label={es ? "Buscar" : "Search"} class="tool find"><Search width={20} height={20} /></a>
+    <button type="button" id="theme-btn" class="tool" aria-label={es ? "Cambiar tema" : "Switch theme"}>
+      <Moon width={19} height={19} class="dark:hidden" />
+      <Sun width={19} height={19} class="hidden dark:block" />
+    </button>
+    <a class="language" data-astro-reload href={other} hreflang={es ? "en" : "es"} lang={es ? "en" : "es"} title={es ? "View in English" : "Ver en español"} aria-label={es ? "English" : "Español"}>{es ? "EN" : "ES"}</a>
+    <a class="resume" href={links.resume} target="_blank" rel="noopener"><span class="long-name">{es ? "CV" : "Résumé"}</span><span class="short-name">CV</span> <Arrow size={17} /></a>
+    <details>
+      <summary aria-label={es ? "Menú" : "Menu"}>
+        <svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" stroke="currentColor" stroke-width="2.2">
+          <path d="M2 8h20M2 16h20" /><path d="m4 4 16 16M20 4 4 20" />
+        </svg>
+      </summary>
+      <nav aria-label={es ? "Menú móvil" : "Mobile navigation"}>
+        {navigation.map(([url, label]) => <a href={url}>{label}<Arrow dir="right"/></a>)}
+        <a href={es ? "/es/search" : "/search"}>{es ? "Buscar" : "Search"}<Search width={20} height={20} /></a>
+        <a href={links.email}>{es ? "Escríbeme" : "Get in touch"}<Arrow /></a>
       </nav>
-    </div>
+    </details>
   </div>
-  <Hr />
 </header>
-
 <script>
-  function toggleNav() {
-    const menuBtn = document.querySelector("#menu-btn");
-    const menuItems = document.querySelector("#menu-items");
-    const menuIcon = document.querySelector("#menu-icon");
-    const closeIcon = document.querySelector("#close-icon");
-
-    if (!menuBtn || !menuItems || !menuIcon || !closeIcon) return;
-
-    menuBtn.addEventListener("click", () => {
-      const openMenu = menuBtn.getAttribute("aria-expanded") === "true";
-
-      menuBtn.setAttribute("aria-expanded", openMenu ? "false" : "true");
-      menuBtn.setAttribute("aria-label", openMenu ? "Open Menu" : "Close Menu");
-
-      menuItems.classList.toggle("hidden");
-      menuIcon.classList.toggle("hidden");
-      closeIcon.classList.toggle("hidden");
-    });
-  }
-
-  toggleNav();
-
-  // Runs on view transitions navigation
-  document.addEventListener("astro:after-swap", () => {
-    toggleNav();
+  document.addEventListener("click", event => {
+    const language = event.target instanceof Element && event.target.closest<HTMLAnchorElement>("a.language");
+    if (language) {
+      const href = new URL(language.href);
+      const { pathname, hash, search } = location;
+      if (pathname === "/" || pathname === "/es") href.hash = hash;
+      if (/\/(search|reel|workshop)$/.test(pathname)) href.search = search;
+      language.href = href.href;
+    }
+    const menu = document.querySelector<HTMLDetailsElement>(".masthead details[open]");
+    const target = event.target;
+    if (menu && target instanceof Element && !target.closest(".masthead summary")) menu.open = false;
+  });
+  document.addEventListener("keydown", event => {
+    const menu = document.querySelector<HTMLDetailsElement>(".masthead details[open]");
+    if (event.key === "Escape" && menu) {
+      menu.open = false;
+      menu.querySelector("summary")?.focus();
+    }
   });
 </script>
+<style>
+  .masthead, .controls, .main-nav, a, button, summary { display:flex; align-items:center; }
+  .masthead { position:relative; justify-content:space-between; padding-block:clamp(1.1rem,1.75vw,1.7rem); z-index:4; }
+  #skip-to-content:focus { position:absolute; z-index:3; padding:.75rem; background:var(--background); }
+  .brand { margin-left:-4px; min-height:44px; }
+  .brand :global(svg) { transition: transform .28s ease; }
+  .brand:hover :global(svg) { transform:rotate(-6deg); }
+  .main-nav { gap:clamp(1.45rem,2.8vw,3rem); margin-left:6vw; }
+  a, button, summary { justify-content:center; min-height:44px; font-size:1rem; font-weight:620; letter-spacing:-.025em; cursor:pointer; }
+  .main-nav a { position:relative; }
+  .main-nav a::after { content:""; height:3px; background:var(--accent); width:100%; position:absolute; bottom:.26rem; transform:scaleX(0); transform-origin:left; transition:transform .22s ease; }
+  .main-nav a:hover::after, .main-nav [aria-current]::after { transform:scaleX(1); }
+  .tool, .language { width:40px; }
+  a.github { margin-right:.15rem; }
+  .tool :global(svg) { flex:none; }
+  .tool:hover, .language:hover, summary:hover { color:var(--accent); }
+  .language { font-size:.83rem; font-weight:780; }
+  .resume { padding: .62rem 1.12rem; gap:.42rem; border:1.35px solid var(--foreground); margin-left:.85rem; border-radius:80px; line-height:1; font-size:.95rem; transition:color .2s,background-color .2s; }
+  .resume:hover { color:var(--background); background:var(--foreground); }
+  details,.short-name { display:none; }
+  @media (max-width:910px) {
+    .main-nav { gap:1.25rem; margin-left:1.3rem; }
+    .resume { margin-left:.25rem; }
+  }
+  @media(max-width:800px) {
+    .main-nav, a.find { display:none; }
+    .masthead { padding-block:.7rem; }
+    .brand :global(svg) { width:60px; }
+    .resume { margin-right:.65rem; padding:.55rem .82rem; font-size:.86rem; min-height:38px; }
+    details { display:block; }
+    summary { width:40px; margin-right:-6px; list-style:none; }
+    summary::-webkit-details-marker { display:none; }
+    details:not([open]) path:last-child, details[open] path:first-child { display:none; }
+    details[open] nav { position:absolute; inset:100% calc(-1 * var(--gutter)) auto; max-height:calc(100svh - 66px); overflow:auto; background:var(--background); border-bottom:1px solid var(--border); padding:1rem var(--gutter) 1.6rem; box-shadow:0 22px 30px #12100810; }
+    details a { font-size:1.2rem; justify-content:space-between; padding:.85rem 0; border-top:1px solid var(--border); }
+  }
+  @media(max-width:365px) { .tool,.language { width:35px; } .resume { margin-right:.25rem; } .long-name {display:none;} .short-name {display:block;} }
+</style>

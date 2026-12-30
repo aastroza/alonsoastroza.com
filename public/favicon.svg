@@ -1,16 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
-  <title>AA favicon</title>
-  <rect width="64" height="64" rx="12" fill="#111111" />
-  <text
-    x="32"
-    y="39"
-    text-anchor="middle"
-    font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace"
-    font-size="24"
-    font-weight="700"
-    letter-spacing="-1.5"
-    fill="#ffffff"
-  >
-    AA
-  </text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 84">
+  <rect width="84" height="84" rx="16" fill="#ffda21"/>
+  <g fill="#161713" fill-rule="evenodd" transform="translate(1 18)">
+    <path d="M5.5 44 22 4H36L43 44H31L30 37H20L17 44Zm17.5-16h6L28 14Z"/>
+    <path d="M39 44 55 4H69L76 44H64L63 37H53L50 44Zm17-16h6L61 14Z"/>
+  </g>
 </svg>

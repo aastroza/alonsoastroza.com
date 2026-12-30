@@ -1,0 +1,123 @@
+---
+import Search from "@/assets/icons/IconSearch.svg";
+import Arrow from "@/components/Arrow.astro";
+import { links } from "@/data-links";
+
+interface Props {
+  es: boolean;
+}
+const { es } = Astro.props;
+---
+<section id="datarisas" class="wrap" aria-labelledby="dr-title">
+  <div>
+    <h2 id="dr-title" class="poster">DataRisas<span>.</span></h2>
+    {es ? (
+      <>
+        <p class="description">Quise entrenar una IA para que contara chistes en el Festival de Viña. Los chistes eran pésimos. En el camino diseñé un sistema <a class="paper-link" href={links.summitMethod}><strong>100% automático</strong></a> que transcribe las rutinas, distingue una talla de un saludo e identifica los remates.</p>
+        <p class="description">Así nació <a href={links.data} class="paper-link">DataRisas</a>, un proyecto del que soy autor principal. Con mi equipo estudiamos cómo ha cambiado el humor chileno a partir de <a href={links.credits} class="paper-link">208 grabaciones</a> de Viña y Olmué entre 1971 y 2026.</p>
+      </>
+    ) : (
+      <>
+        <p class="description">I tried to train an AI to write jokes for Chile’s Viña del Mar festival. The jokes were terrible. Along the way, I built a <a class="paper-link" href={links.summitMethod}><strong>fully automated system</strong></a> that transcribes performances, separates jokes from greetings and identifies punchlines.</p>
+        <p class="description">That experiment became <a href={links.data} class="paper-link">DataRisas</a>. I’m the lead author. My team and I study how Chile’s sense of humor has changed using <a href={links.credits} class="paper-link">208 recordings</a> from Viña and Olmué spanning 1971 to 2026.</p>
+      </>
+    )}
+    <div class="links">
+      <a class="action" href={links.summit} target="_blank" rel="noopener">{es ? "Mi charla en Duoc UC" : "My Duoc UC talk"} <Arrow size={17}/></a>
+      <a class="line-link" href={links.code}>{es ? "Ver código" : "View code"} <Arrow size={16}/></a>
+    </div>
+    <form action={links.findJoke} method="get" data-astro-reload role="search" aria-label={es ? "Buscar en DataRisas" : "Search DataRisas"}>
+      <label for="joke">{es ? "Busca un chiste en las rutinas de Viña y Olmué" : "Find a joke in the Spanish transcripts"}</label>
+      <div class="search">
+        <Search width={21} height={21}/>
+        <input id="joke" type="search" name="q" value="virutilla" required maxlength="140" lang="es" autocomplete="off" spellcheck="false" />
+        <input type="hidden" name="media" value="audio"/>
+        <button type="submit">{es ? "Buscar" : "Search"} <Arrow size={17}/></button>
+      </div>
+    </form>
+  </div>
+  <div class="press">
+    <a class="interview" href={links.podcast} data-film="interview" aria-haspopup="dialog">
+      <div class="cover">
+        <img src="/images/work/podcast.webp" alt="" width="480" height="360" loading="lazy"/>
+      </div>
+      <p>
+        <span class="play"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 2v20l17-10Z"/></svg></span>
+        <span>{es ? "Mi entrevista en No tan Humanos" : "My interview on No tan Humanos"}</span>
+        <Arrow size={22} />
+      </p>
+    </a>
+    <p class="reach">
+      {es ?
+        <>Le conté a Vicente Rotman que mi experimento había sido un fracaso. El clip de esa conversación sumó <a class="paper-link" href={links.summitReach}>cerca de 500.000 vistas</a> entre TikTok e Instagram.</> :
+        <>I told Vicente Rotman about my failed experiment. A clip from that conversation drew <a class="paper-link" href={links.summitReach}>about 500,000 views</a> across TikTok and Instagram.</>
+      }
+    </p>
+    <div class="coverage">
+      <p>{es ? "En medios" : "Press"}</p>
+      <a href={links.tv} target="_blank" rel="noopener">TV USACH</a>
+      <a href={links.busquilla}>Gente Busquilla</a>
+      <a href={links.press}>Fintualist</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  section {
+    display:grid;
+    grid-template-columns:1fr 1.04fr;
+    align-items:start;
+    gap:8%;
+    padding:clamp(4.5rem,8vw,8.5rem) 0;
+  }
+  section > div { min-width:0; }
+  h2 { font-size:clamp(4rem,7.95vw,8.3rem); margin-bottom:1.65rem; }
+  h2 span { color:var(--accent); }
+  .description + .description { margin-top:1rem; }
+  .description { max-width:44ch; font-size:clamp(1.05rem,1.34vw,1.27rem); letter-spacing:-.021em; line-height:1.52; text-wrap:pretty; }
+  form { margin-top:1.65rem; }
+  label { font-size:.93rem; font-weight:630; display:block; margin-bottom:.7rem; }
+  .search { border:1.6px solid var(--foreground); border-radius:80px; padding:.4rem .4rem .4rem 1.15rem; display:flex; align-items:center; gap:.72rem; }
+  .search:focus-within { outline:3px solid var(--accent); outline-offset:3px; }
+  input { padding:.38rem 0; flex:auto; min-width:3rem; outline:none; width:0; font-size:1.07rem; }
+  button { font-weight:700; font-size:.97rem; border-radius:80px; min-height:44px; display:inline-flex; align-items:center; gap:.46rem; color:var(--background); background:var(--foreground); padding:0 1.25rem; }
+  button:hover,button:focus-visible { color:var(--ink); background:var(--paint); outline:none; }
+  .links, .coverage { display:flex; align-items:center; flex-wrap:wrap; gap:0 1.45rem; }
+  .links { margin-top:1.65rem; gap:.7rem 1.4rem; }
+  .links a { font-size:.97rem; gap:.55rem; }
+  .interview { display:block; }
+  .cover { position:relative; overflow:hidden; aspect-ratio:16/9; background:var(--ink); isolation:isolate; }
+  .cover img { height:100%; width:100%; object-fit:cover; transition:transform .4s ease; }
+  .play { display:grid; place-items:center; flex:none; width:clamp(2.5rem,3.4vw,3.4rem); aspect-ratio:1; color:var(--ink); background:var(--paint); border-radius:50%; transition:transform .26s ease; }
+  .play svg { margin-left:6%; width:39%; height:auto; }
+  .interview:hover img { transform:scale(1.045); }
+  .interview:hover .play { transform:scale(1.08); }
+  .interview p { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-top:1.3rem; font-size:clamp(1.2rem,1.8vw,1.85rem); font-weight:700; line-height:1.2; letter-spacing:-.04em; }
+  .interview p > :global(svg) { flex:none; margin-left:auto; }
+  .interview:hover p { color:var(--accent); }
+  .reach { margin-top:.75rem; font-size:clamp(1rem,1.22vw,1.18rem); color:var(--secondary); letter-spacing:-.012em; text-wrap:pretty; line-height:1.49; }
+  .reach a { font-weight:730; color:var(--foreground); }
+  .press { align-self:center; }
+  .coverage { font-size:.96rem; border-top:1px solid var(--border); margin-top:1.25rem; padding-top:.75rem; gap:0 1.2rem; }
+  .coverage p { font-size:.76rem; font-weight:720; color:var(--secondary); letter-spacing:.07em; text-transform:uppercase; }
+  .coverage a { padding:.63rem 0; text-decoration:underline; text-decoration-color:var(--border); text-underline-offset:.27rem; }
+  .coverage a:hover { text-decoration-color:var(--accent); }
+  @media(max-width:1000px) {
+    section { gap:5%; }
+    .coverage { gap:0 1rem; font-size:.88rem; }
+    .links { gap:0 1rem; }
+    .links a { font-size:.85rem; }
+  }
+  @media(max-width:800px) {
+    section { display:block; padding:3.8rem 0; }
+    h2 { font-size:min(17vw,6.6rem); margin-bottom:1.2rem; }
+    .description { max-width:54ch; }
+    .press { margin-top:1.75rem; }
+    form { margin-top:1.25rem; }
+    .search { padding-left:1rem; gap:.55rem; }
+    .links a { min-height:42px; font-size:.88rem; }
+    .action { padding:.96rem 1.12rem; }
+    .coverage p { width:100%; }
+    button { padding:0 .9rem; }
+  }
+</style>

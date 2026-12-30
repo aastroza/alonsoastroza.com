@@ -11,6 +11,7 @@ interface Site {
   author: string;
   profile: string;
   desc: string;
+  descEs: string;
   title: string;
   ogImage: string;
   lightAndDarkMode: boolean;
@@ -31,12 +32,14 @@ interface Site {
 
 // Site configuration
 export const SITE: Site = {
-  website: "https://alonsoastroza.com/",
+  website: "https://www.alonsoastroza.com/",
   author: "Alonso Astroza",
-  profile: "https://alonsoastroza.com/about",
-  desc: "Notes, projects, and community work by Alonso Astroza around AI, Codex, data science, and Chilean developer communities.",
+  profile: "https://www.alonsoastroza.com/about",
+  desc: "Alonso Astroza is an AI engineer in Chile, Latin America lead for OpenAI’s Codex Ambassadors, founder of IADevs and Codex para Todos, and lead author of DataRisas.",
+  descEs:
+    "Alonso Astroza es ingeniero de IA, líder regional de los embajadores de Codex de OpenAI, fundador de IADevs y Codex para Todos y autor principal de DataRisas.",
   title: "Alonso Astroza",
-  ogImage: "avatar.jpeg",
+  ogImage: "social.png",
   lightAndDarkMode: true,
   postPerIndex: 10,
   postPerPage: 10,

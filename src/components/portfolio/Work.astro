@@ -1,0 +1,295 @@
+---
+import Arrow from "@/components/Arrow.astro";
+import { links } from "@/data-links";
+import Events from "./Events.astro";
+import { codexAttendance } from "./events";
+
+interface Props {
+  es: boolean;
+}
+const { es } = Astro.props;
+const cities = [
+  ["valparaiso", "Valparaíso"],
+  ["engineers", "Santiago"],
+  ["concepcion", "Concepción"],
+];
+const stories = [
+  {
+    id: "mobile",
+    title: es ? "30 personas creando desde el celular" : "30 people building apps on their phones",
+    text: es
+      ? "Dicté un taller de cuatro horas desde mi celular. Una pediatra, una emprendedora agrícola y varios docentes usaron ChatGPT Work y Sites para resolver problemas de su trabajo."
+      : "I taught a four-hour workshop entirely from my phone. A pediatrician, an agricultural entrepreneur and several teachers used ChatGPT Work and Sites to solve problems they faced at work.",
+    image: "hands",
+    alt: es
+      ? "Alonso revisa la pantalla de un participante en el auditorio de la UDD"
+      : "Alonso looks at an attendee’s phone in the UDD auditorium",
+    insert: "demo",
+    caption: es
+      ? "Taller ChatGPT Work · Santiago, septiembre de 2026"
+      : "ChatGPT Work workshop · Santiago, September 2026",
+    action: es ? "Ver el taller" : "Watch the workshop",
+    href: es ? "/es/workshop" : "/workshop",
+    film: "phone",
+    source: links.mobileArticle,
+    label: es ? "Testimonios en la UDD" : "Participant stories at UDD",
+  },
+  {
+    id: "tenders",
+    title: es ? "8 licitaciones en dos semanas" : "Eight bids in two weeks",
+    text: es
+      ? "Un empresario que asistió a mi primer taller me contó que antes apenas lograba postular a dos licitaciones públicas al mes. En las dos semanas siguientes presentó ocho por su cuenta. Después usó Codex para detectar qué le faltaba a su software para competir en otras."
+      : "A business owner at my first workshop told me he used to manage about two government bids a month. In the next two weeks he submitted eight on his own. Then he used Codex to spot features his software would need to qualify for more.",
+    image: "first",
+    alt: es
+      ? "Profesionales trabajando en el primer taller de Codex para Todos"
+      : "The first Codex para Todos class at work in Santiago",
+    caption: es
+      ? "Primer taller de Codex para Todos · Mayo de 2026"
+      : "The first Codex para Todos workshop · May 2026",
+    action: es ? "Leer el seguimiento" : "Read my follow-up",
+    href: links.outcome,
+    source: links.firstWorkshop,
+    label: es ? "Crónica del primer taller" : "First workshop notes",
+  },
+  {
+    id: "games",
+    title: es
+      ? "20 equipos y ocho horas para crear un juego"
+      : "20 teams and eight hours to build a game",
+    text: es
+      ? "Reuní a 80 personas en Santiago para Build Games with Codex. Los seis jueces también fueron mentores. El equipo L4TA convirtió un viaje en el Metro de Santiago en un juego de supervivencia."
+      : "I brought 80 builders together in Santiago for Build Games with Codex. All six judges mentored teams. L4TA turned a commute on the Santiago Metro into a survival game.",
+    image: "hackathon",
+    alt: es
+      ? "Los equipos del hackathon trabajando en el Aula Magna de la UDD"
+      : "Teams building games in UDD’s main auditorium",
+    insert: "metro-de-vuelta",
+    caption: es
+      ? "Build Games with Codex · Metro de Vuelta, de L4TA"
+      : "Build Games with Codex · Metro de Vuelta by L4TA",
+    action: es ? "Explorar los juegos" : "Browse the games",
+    href: links.gallery,
+    source: links.guide,
+    label: es ? "Mi guía del hackathon" : "My event guide",
+  },
+  {
+    id: "students",
+    title: es ? "Apps para la vida universitaria" : "Apps for campus life",
+    text: es
+      ? "En mi curso de agentes de IA en la UDD les pedí a mis estudiantes que resolvieran un problema propio. Amelia Troncoso creó BriefLab para practicar diseño con encargos ficticios. Diego Rivera y Valentina Castillo hicieron Fit Me, que arma siete tenidas con su ropa y el pronóstico del tiempo."
+      : "In my AI agents course at UDD, I asked students to solve a problem in their own lives. Amelia Troncoso built BriefLab to practice design with fictional clients. Diego Rivera and Valentina Castillo made Fit Me, a tool that plans a week of outfits using clothes they own and the weather forecast.",
+    image: "exploratec",
+    alt: es
+      ? "Alonso mira los prototipos de sus estudiantes en la muestra ExploraTec"
+      : "Alonso reviews student prototypes at the ExploraTec showcase",
+    insert: "brieflab",
+    caption: es
+      ? "ExploraTec UDD · BriefLab, de Amelia Troncoso"
+      : "ExploraTec at UDD · BriefLab by Amelia Troncoso",
+    action: es ? "Conocer los proyectos" : "See the student demos",
+    href: links.showcase,
+    source: links.course,
+    label: es ? "Cómo diseñé el curso" : "How I taught the course",
+  },
+];
+---
+<section class="work wrap" id="work" aria-labelledby="work-title">
+  <div class="intro">
+    <h2 id="work-title" class="poster">{es ? "Lo que crearon" : "What they built"}<span>.</span></h2>
+    {es ?
+      <p>En <a class="paper-link" href={links.codex}>Codex para Todos</a>, la comunidad que fundé en Chile, enseño a crear software desde cero. Mis talleres y encuentros suman <strong>{codexAttendance} participaciones.</strong></p> :
+      <p>I founded <a class="paper-link" href={links.codex}>Codex para Todos</a> to help people build their first apps. My workshops and meetups have filled <strong>{codexAttendance} seats.</strong></p>
+    }
+  </div>
+  <div class="stories">
+    <div class="picture standby" aria-hidden="true">
+      <img src="/images/work/learning.webp" alt="" loading="lazy" width="990" height="660"/>
+    </div>
+    <div class="stack">
+      {stories.map((story,index) => (
+        <details name="project" open={index === 0} id={story.id}>
+          <summary>
+            <span>{String(index + 1).padStart(2,"0")}</span>
+            <h3>{story.title}</h3>
+            <svg aria-hidden="true" viewBox="0 0 22 22" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M2 11h18"/><path class="vertical" d="M11 2v18"/>
+            </svg>
+          </summary>
+          <figure class="picture">
+            <div class="photo">
+            <a href={`/images/work/${story.image}.webp`} data-photo={story.image} aria-haspopup="dialog">
+              <img class="main" src={`/images/work/${story.image}.webp`} alt={story.alt} loading="lazy" width="1200" height="800"/>
+              <svg class="zoom" aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
+                <path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/>
+              </svg>
+            </a>
+            {story.insert &&
+              <a class="inset" href={`/images/work/${story.insert}.webp`} data-photo={story.insert} aria-haspopup="dialog">
+                <img src={`/images/work/${story.insert}.webp`} loading="lazy" width="480" height="320" alt={story.caption} />
+              </a>
+            }
+            </div>
+            <figcaption>{story.caption}</figcaption>
+          </figure>
+          <div class="copy">
+            <p>{story.text}</p>
+            <div class="links">
+              <a href={story.href} class="line-link" data-film={story.film}>{story.action} <Arrow size={17} /></a>
+              <a href={story.source} class="line-link">{story.label} <Arrow size={17} /></a>
+            </div>
+          </div>
+        </details>
+      ))}
+    </div>
+  </div>
+  <Events es={es}/>
+</section>
+<section id="iadevs" aria-labelledby="ia-title">
+  <img class="panorama" src="/images/work/audience.webp" loading="lazy" alt={es ? "Auditorio de IADevs en Santiago" : "The audience at IADevs Santiago"} width="1280" height="853" />
+  <div class="wrap">
+    <h2 id="ia-title" class="poster">IADevs<span>.</span></h2>
+    <p class="intro-ia">{es ?
+      "Fundé IADevs para que los desarrolladores compartieran lo que funciona y lo que falla al poner IA en producción. Llevamos la conferencia a Valparaíso, Santiago y Concepción." :
+      "I founded IADevs so engineers could share their code and talk about what broke in production. We took the conference to Valparaíso, Santiago and Concepción."}</p>
+    <p class="proof">{es ?
+      <>Más de 800 asistentes, ocho patrocinadores y <a class="paper-link" href={links.speakers}>expositores</a> de Google DeepMind y Nokia Bell Labs.</> :
+      <>800+ attendees, eight sponsors and <a class="paper-link" href={links.speakers}>speakers</a> from Google DeepMind and Nokia Bell Labs.</>}</p>
+    <div class="actions">
+      <a class="action" href={links.iadevs}>{es ? "Conoce IADevs" : "Explore IADevs"} <Arrow size={18}/></a>
+      <a class="line-link" data-film="iadevs" href={links.iaRecap} aria-haspopup="dialog">{es ? "Ver resumen" : "Watch recap"} <Arrow size={18}/></a>
+    </div>
+    <div class="city-photos" role="group" aria-label={es ? "Fotos de IADevs 2025" : "IADevs 2025 photos"}>
+      {cities.map(([image, city]) => (
+        <a href={`/images/work/${image}.webp`} data-photo={image} aria-haspopup="dialog">
+          <img src={`/images/work/${image}.webp`} width="360" height="240" alt="" loading="lazy" />
+          <span><span class="sr-only">{es ? "Fotos de " : "Photos of "}</span>{city}</span>
+        </a>
+      ))}
+    </div>
+  </div>
+</section>
+<script>
+  function openLinkedProject() {
+    const project = document.getElementById(location.hash.slice(1));
+    if (!(project instanceof HTMLDetailsElement) || (project.name !== "project" && project.id !== "events")) return;
+    project.open = true;
+    requestAnimationFrame(() => project.scrollIntoView({ behavior: "instant", block: "start" }));
+  }
+  document.addEventListener("astro:page-load", openLinkedProject);
+  window.addEventListener("hashchange", openLinkedProject);
+  document.addEventListener("click", event => {
+    const summary = event.target instanceof Element && event.target.closest('#work .stories summary');
+    if (!summary || summary.parentElement?.hasAttribute("open")) return;
+    // A previously expanded story can collapse above this one, especially on mobile.
+    requestAnimationFrame(() => {
+      const story = summary.parentElement;
+      if (!story?.hasAttribute("open")) return;
+      const { top, bottom } = story.getBoundingClientRect();
+      if (top < 0 || bottom > innerHeight) {
+        story.scrollIntoView({ behavior: "instant", block: "start" });
+      }
+    });
+  });
+</script>
+<style>
+  section { max-width:none; padding:0; }
+  .work { padding-block:clamp(4rem,7.6vw,8rem); }
+  .intro, .stories { display:grid; grid-template-columns:1.04fr 1fr; gap:8%; }
+  .intro { align-items:center; padding-bottom:clamp(2.5rem,4.5vw,5rem); }
+  .intro h2 { font-size:clamp(3.6rem,5.98vw,6.3rem); line-height:1.07; letter-spacing:-.019em; }
+  .work h2 span { color:var(--accent); }
+  #iadevs h2 span { color:var(--paint); }
+  .intro > p, .intro-ia, .proof { font-size:clamp(1.12rem,1.43vw,1.38rem); line-height:1.5; letter-spacing:-.022em; max-width:46ch; text-wrap:pretty; }
+  .intro > p a { font-weight:650; }
+  .stories { position:relative; }
+  .stack { grid-column:2; min-height:clamp(29rem,37vw,36rem); }
+  .picture { position:absolute; left:0; top:0; width:46.9%; height:100%; display:flex; flex-direction:column; gap:1.25rem; }
+  .standby { padding-bottom:2.5rem; }
+  .stories:has(details[open]) .standby { visibility:hidden; }
+  .photo { position:relative; min-height:0; flex:1; }
+  .photo > a:first-child { display:block; position:absolute; inset:0; }
+  .picture img { width:100%; height:100%; object-fit:cover; }
+  .picture .main { position:absolute; inset:0; }
+  #mobile .main { object-position:46% 50%; }
+  #students .main { object-position:41% 50%; }
+  .zoom { position:absolute; top:1rem; left:1rem; color:var(--paper); background:#161713c9; border-radius:50%; padding:.68rem; }
+  .picture .inset { position:absolute; width:43%; height:auto; aspect-ratio:1.6; object-fit:cover; bottom:5%; right:-6%; transform:rotate(5deg); border:clamp(5px,.55vw,9px) solid var(--paper); box-shadow:0 4px 14px #08090827; transition:transform .35s cubic-bezier(.2,.75,.3,1); }
+  #students .inset img { object-fit:contain; background:white; }
+  .inset:is(:hover,:focus-visible) { transform:rotate(1deg) scale(1.08); }
+  figure a:hover .zoom { background:var(--ink); }
+  figcaption { font-size:.86rem; line-height:1.4; color:var(--secondary); }
+  details { border-top:1px solid var(--border); }
+  details:last-child { border-bottom:1px solid var(--border); }
+  details[open] { border-color:var(--foreground); }
+  summary { display:grid; grid-template-columns:1.75rem 1fr 22px; align-items:center; gap:1.1rem; padding:1.55rem 0; cursor:pointer; list-style:none; }
+  summary::-webkit-details-marker { display:none; }
+  summary span { font-weight:700; font-size:.86rem; font-variant-numeric:tabular-nums; color:var(--secondary); }
+  summary:hover h3, details[open] summary span { color:var(--accent); }
+  [open] .vertical { visibility:hidden; }
+  h3 { font-size:clamp(1.3rem,1.95vw,1.9rem); font-weight:690; letter-spacing:-.044em; line-height:1.17; text-wrap:pretty; }
+  .copy { padding:0 1rem 1rem 2.85rem; }
+  .copy p { font-size:clamp(1rem,1.23vw,1.17rem); color:var(--secondary); letter-spacing:-.014em; line-height:1.58; text-wrap:pretty; }
+  .links, .actions { display:flex; align-items:center; gap:.15rem 1.38rem; flex-wrap:wrap; margin-top:.8rem; }
+  .links a { font-size:.95rem; gap:.38rem; }
+  [open] .copy, [open] figure { animation:show-story .34s ease-out; }
+  @keyframes show-story { from { opacity:.2; transform:translateY(5px); } }
+  #iadevs { --accent:var(--paint); position:relative; isolation:isolate; color:var(--paper); background:var(--ink); padding:clamp(4.8rem,8.2vw,9.5rem) 0; scroll-margin-top:0; }
+  #iadevs::before, .panorama { position:absolute; inset:0; width:100%; height:100%; z-index:-1; }
+  .panorama { z-index:-2; object-fit:cover; object-position:center 53%; }
+  #iadevs::before { content:""; background:linear-gradient(90deg,rgba(11,12,10,.95),rgba(11,12,10,.79) 34%,rgba(11,12,10,.2) 74%,rgba(11,12,10,.08)); }
+  #iadevs h2 { margin-bottom:1.7rem; font-size:clamp(5rem,9vw,9.4rem); }
+  .intro-ia, .proof { max-width:39ch; }
+  .proof { margin-top:1rem; font-weight:700; }
+  .actions { margin-top:1.8rem; gap:.65rem 1.8rem; }
+  .actions a { outline-color:var(--paper); }
+  .actions .action { background:var(--paper); color:var(--ink); }
+  .actions .action:hover { background:var(--paint); }
+  #iadevs .wrap { position:relative; }
+  .city-photos { position:absolute; bottom:-1.4rem; right:0; display:flex; gap:clamp(.8rem,1.6vw,1.8rem); width:min(43%,34rem); }
+  .city-photos a { position:relative; flex:1; background:var(--paper); color:var(--ink); padding:clamp(4px,.48vw,8px); box-shadow:0 4px 15px #0a0a0a55; transform:rotate(-6deg); transition:transform .3s cubic-bezier(.22,.68,.06,1); }
+  .city-photos a:nth-child(2) { transform:rotate(3deg) translateY(-8%); }
+  .city-photos a:nth-child(3) { transform:rotate(-3deg); }
+  .city-photos a:is(:hover,:focus-visible) { transform:translateY(-10%) scale(1.11); z-index:1; outline-color:var(--paint); }
+  .city-photos img { width:100%; height:auto; aspect-ratio:1.42; object-fit:cover; }
+  .city-photos a > span { display:block; text-align:center; font-size:clamp(.72rem,.94vw,.95rem); padding:.38rem 0 .11rem; font-weight:680; letter-spacing:-.02em; }
+  @media(max-width:1050px) {
+    .city-photos { width:39%; bottom:-2rem; gap:.65rem; }
+    .intro-ia,.proof { max-width:35ch; }
+  }
+  @media(max-width:1030px) {
+    .intro,.stories { gap:6%; }
+    .picture { width:47%; }
+    .picture .inset { right:-4%; width:48%; }
+    .intro h2 { font-size:5.65vw; }
+    summary { padding:1.15rem 0; gap:.5rem; }
+    .copy { padding-left:0; }
+    .links a { font-size:.9rem; }
+  }
+  @media(max-width:800px) {
+    .work { padding-block:3.7rem; }
+    .intro,.stories { display:block; }
+    .intro { padding-bottom:1.9rem; }
+    .intro h2 { font-size:min(11.1vw,4.9rem); margin-bottom:1.2rem; }
+    .intro > p { font-size:1.1rem; }
+    .stack { min-height:auto; }
+    .picture { position:static; width:100%; height:auto; gap:.8rem; margin-bottom:1rem; }
+    .photo { flex:auto; aspect-ratio:1.48; margin-right:3%; }
+    .picture .inset { width:39%; }
+    .standby { display:none; }
+    summary { padding-block:1.35rem; }
+    figcaption { font-size:.78rem; }
+    .copy { padding-right:0; }
+    .links { gap:0 1rem; }
+    #iadevs { padding:clamp(10rem,50vw,17rem) 0 3.2rem; }
+    #iadevs::before { background:linear-gradient(0deg,#11130f 0%,#11130fee 46%,#11130fb5 67%,#11130f14); }
+    #iadevs h2 { margin-bottom:1rem; }
+    #iadevs .actions { gap:.1rem 1rem; }
+    #iadevs .actions a { font-size:.92rem; gap:.5rem; }
+    #iadevs .action { padding:.98rem 1.1rem; }
+    .panorama { height:62%; object-position:center top; }
+    .city-photos { position:static; width:min(100%,26rem); margin:2.65rem auto .1rem 0; gap:.6rem; }
+    .city-photos a > span { font-size:clamp(.63rem,2.9vw,.79rem); }
+    .intro-ia,.proof { max-width:48ch; }
+  }
+</style>

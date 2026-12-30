@@ -1,30 +1,37 @@
 ---
+import Arrow from "@/components/Arrow.astro";
 import Footer from "@/components/Footer.astro";
 import Header from "@/components/Header.astro";
-import LinkButton from "@/components/LinkButton.astro";
-import { SITE } from "@/config";
 import Layout from "@/layouts/Layout.astro";
+
+const suggestions = [
+  ["/", "Alonso Astroza"],
+  ["/#work", "Workshops and projects"],
+  ["/reel", "My work in 36 seconds"],
+  ["/posts", "Writing"],
+];
 ---
-
-<Layout title={`404 Not Found | ${SITE.title}`} description="Page not found. The requested page doesn't exist on this site.">
+<Layout title="Page not found | Alonso Astroza" description="Find Alonso Astroza’s work, talks, projects and writing." unlisted>
   <Header />
-
-  <main
-    id="main-content"
-    class="mx-auto flex max-w-3xl flex-1 items-center justify-center"
-  >
-    <div class="mb-14 flex flex-col items-center justify-center">
-      <h1 class="text-9xl font-bold text-accent">404</h1>
-      <span aria-hidden="true">(shrug)</span>
-      <p class="mt-4 text-2xl sm:text-3xl">Page Not Found</p>
-      <LinkButton
-        href="/"
-        class="my-6 text-lg underline decoration-dashed underline-offset-8"
-      >
-        Go back home
-      </LinkButton>
+  <main id="main-content" class="wrap">
+    <div>
+      <h1 class="poster">404<span>.</span></h1>
+      <p>We couldn’t find that page.</p>
+      <a class="action" href="/search">Search the site <Arrow size={19} dir="right"/></a>
     </div>
+    <nav aria-label="Suggested pages">
+      {suggestions.map(([href,label]) => <a href={href}>{label} <Arrow dir="right" /></a>)}
+    </nav>
   </main>
-
   <Footer />
 </Layout>
+<style>
+  main { display:grid; grid-template-columns:1fr 1fr; gap:8%; align-items:center; flex:1; padding:4rem 0 6rem; }
+  main#main-content > div h1 { font-size:clamp(6rem,12vw,12rem); margin-bottom:1.75rem; }
+  span, nav a:hover { color:var(--accent); }
+  p { font-size:1.2rem; letter-spacing:-.02em; text-wrap:pretty; }
+  .action { margin-top:1.5rem; }
+  nav { border-bottom:1px solid var(--border); }
+  nav a { display:flex; align-items:center; justify-content:space-between; border-top:1px solid var(--border); gap:1rem; padding:1.45rem 0; font-size:clamp(1.2rem,2vw,1.85rem); line-height:1.2; font-weight:650; letter-spacing:-.04em; }
+  @media(max-width:760px) { main { grid-template-columns:1fr; gap:3rem; padding:2rem 0 3rem; } }
+</style>

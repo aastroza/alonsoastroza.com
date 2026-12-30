@@ -5,7 +5,33 @@
   "installCommand": "npm install",
   "framework": "astro",
   "trailingSlash": false,
-  "redirects": [],
+  "redirects": [
+    {
+      "source": "/posts/structured-generation-benchmark",
+      "destination": "/posts/2024/structured-generation-benchmark",
+      "permanent": true
+    },
+    {
+      "source": "/page/1",
+      "destination": "/posts",
+      "permanent": true
+    },
+    {
+      "source": "/archives",
+      "destination": "/posts",
+      "permanent": true
+    },
+    {
+      "source": "/blog/structured-generation-benchmark",
+      "destination": "/posts/2024/structured-generation-benchmark",
+      "permanent": true
+    },
+    {
+      "source": "/blog/:path*",
+      "destination": "/posts/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/",
@@ -13,46 +39,76 @@
         {
           "type": "header",
           "key": "accept",
-          "value": "(?i).*text/markdown.*"
+          "value": ".*text/markdown.*"
         }
       ],
       "destination": "/index.md"
     },
     {
-      "source": "/(about|archives|posts)",
+      "source": "/es",
       "has": [
         {
           "type": "header",
           "key": "accept",
-          "value": "(?i).*text/markdown.*"
+          "value": ".*text/markdown.*"
         }
       ],
-      "destination": "/$1.md"
+      "destination": "/es/index.md"
     },
     {
-      "source": "/posts/:path*",
+      "source": "/:page(about|posts|reel|workshop)",
       "has": [
         {
           "type": "header",
           "key": "accept",
-          "value": "(?i).*text/markdown.*"
+          "value": ".*text/markdown.*"
         }
       ],
-      "destination": "/posts/:path*.md"
+      "destination": "/:page.md"
+    },
+    {
+      "source": "/es/:page(about|posts|reel|workshop)",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/markdown.*"
+        }
+      ],
+      "destination": "/es/:page.md"
+    },
+    {
+      "source": "/posts/:path([a-zA-Z0-9_/-]+)",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/markdown.*"
+        }
+      ],
+      "destination": "/posts/:path.md"
     }
   ],
   "headers": [
     {
-      "source": "/(.*).md",
+      "source": "/(.*)\\.md",
       "headers": [
         {
           "key": "Vary",
           "value": "Accept"
+        },
+        {
+          "key": "Content-Type",
+          "value": "text/markdown; charset=utf-8"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
         }
       ]
     },
     {
-      "source": "/(|about|archives|posts|posts/.*)",
+      "source": "/(|about|reel|workshop|posts|posts/.*|es|es/about|es/posts|es/reel|es/workshop)",
       "headers": [
         {
           "key": "Vary",

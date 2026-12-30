@@ -1,0 +1,55 @@
+---
+import Arrow from "@/components/Arrow.astro";
+import { events } from "./events";
+
+interface Props {
+  es: boolean;
+}
+const { es } = Astro.props;
+const log = events(es);
+---
+<details id="events">
+  <summary>
+    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+      <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 2v6M16 2v6M7 14h3M14 14h3M7 17h3"/>
+    </svg>
+    <span>{es ? `${log.length} actividades en 2026` : `${log.length} events in 2026`}</span>
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M11 2v18M2 11h18"/>
+    </svg>
+  </summary>
+  <ol>
+    {log.map(item => (
+      <li>
+        <a href={item.href}>
+          <time datetime={item.date}>{item.label}</time>
+          <strong>{item.title}</strong>
+          <span>{item.city}</span>
+          <Arrow size={18}/>
+        </a>
+      </li>
+    ))}
+  </ol>
+</details>
+<style>
+  details { margin-top:clamp(1.75rem,3.5vw,4rem); }
+  summary { display:flex; align-items:center; gap:.86rem; padding:1rem 0; width:fit-content; list-style:none; cursor:pointer; letter-spacing:-.02em; font-size:clamp(.95rem,1.4vw,1.26rem); font-weight:690; }
+  summary::-webkit-details-marker { display:none; }
+  summary svg { color:var(--accent); flex:none; }
+  summary:hover, a:hover { color:var(--accent); }
+  summary svg:last-child { transition:transform .24s ease; }
+  details[open] summary svg:last-child { transform:rotate(45deg); }
+  ol { margin-top:.65rem; border-bottom:1px solid var(--border); }
+  li { border-top:1px solid var(--border); }
+  a { display:grid; grid-template-columns:6rem 1fr minmax(8rem,.42fr) auto; gap:1.1rem; align-items:center; padding:1.09rem .2rem; }
+  strong { font-size:clamp(1.05rem,1.55vw,1.35rem); font-weight:650; line-height:1.22; letter-spacing:-.032em; }
+  time, a span { color:var(--secondary); font-size:1rem; font-variant-numeric:tabular-nums; }
+  @media (max-width:680px) {
+    summary { gap:.6rem; }
+    a { grid-template-columns:4rem 1fr auto; gap:.2rem .65rem; }
+    time, a span { font-size:.87rem; }
+    time { align-self:start; grid-row:1/3; }
+    a span { grid-column:2; }
+    a :global(svg) { grid-column:3; grid-row:1/3; }
+  }
+</style>

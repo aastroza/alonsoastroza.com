@@ -1,24 +1,45 @@
 ---
 import { getCollection } from "astro:content";
+import Arrow from "@/components/Arrow.astro";
 import Footer from "@/components/Footer.astro";
 import Header from "@/components/Header.astro";
-import Tag from "@/components/Tag.astro";
-import { SITE } from "@/config";
+import StructuredData from "@/components/StructuredData.astro";
 import Layout from "@/layouts/Layout.astro";
-import Main from "@/layouts/Main.astro";
 import getUniqueTags from "@/utils/getUniqueTags";
+import { topicName } from "@/utils/topicName";
 
-const posts = await getCollection("blog");
-
-const tags = getUniqueTags(posts);
+const topics = getUniqueTags(await getCollection("blog")).map(({ tag, tagName }) => ({
+  title: topicName(tagName),
+  href: "/tags/" + tag,
+}));
+const description =
+  "Browse Alonso Astroza’s writing by topic, from AI evaluation and function calling to using Codex to build a Magic deck.";
 ---
-
-<Layout title={`Tags | ${SITE.title}`}>
+<Layout title="Topics | Alonso Astroza" description={description}>
+  <StructuredData type="CollectionPage" data={{title:"Topics", description, items:topics}}/>
   <Header />
-  <Main pageTitle="Tags" pageDesc="All the tags used in posts.">
+  <main id="main-content" class="wrap">
+    <div>
+      <h1 class="poster">Topics<span>.</span></h1>
+      <a class="line-link" href="/posts">All writing <Arrow dir="right" size={18}/></a>
+    </div>
     <ul>
-      {tags.map(({ tag, tagName }) => <Tag {tag} {tagName} size="lg" />)}
+      {topics.map(item => (
+        <li><a href={item.href}>{item.title} <Arrow dir="right" size={22}/></a></li>
+      ))}
     </ul>
-  </Main>
+  </main>
   <Footer />
 </Layout>
+<style>
+  main { display:grid; grid-template-columns:1fr 1.4fr; align-items:start; gap:8%; flex:1; padding:clamp(3rem,6vw,6.5rem) 0 5rem; }
+  h1 { font-size:clamp(4.1rem,8.5vw,9rem); margin-bottom:1.55rem; }
+  span, li a:hover { color:var(--accent); }
+  ul { border-bottom:1px solid var(--border); }
+  li a { border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; padding:1.2rem 0; font:650 clamp(1.34rem,2.1vw,2rem)/1.25 var(--display); letter-spacing:-.038em; }
+  @media(max-width:760px) {
+    main { display:block; padding:2rem 0 3rem; }
+    h1 { margin-bottom:.8rem; }
+    ul { margin-top:1.8rem; }
+  }
+</style>

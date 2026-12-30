@@ -6,10 +6,11 @@ import IconMail from "@/assets/icons/IconMail.svg";
 import IconPinterest from "@/assets/icons/IconPinterest.svg";
 import IconTelegram from "@/assets/icons/IconTelegram.svg";
 import IconWhatsapp from "@/assets/icons/IconWhatsapp.svg";
+import { SITE } from "@/config";
 import { SHARE_LINKS } from "@/constants";
 import LinkButton from "./LinkButton.astro";
 
-const URL = Astro.url;
+const shareUrl = encodeURIComponent(new URL(Astro.url.pathname, SITE.website).href);
 
 const iconMap = {
   whatsapp: IconWhatsapp,
@@ -25,14 +26,14 @@ const iconMap = {
 <div
   class="flex flex-col flex-wrap items-center justify-center gap-2 sm:gap-1 sm:items-start"
 >
-  <span class="italic">Share this post on:</span>
+  <span class="italic">Share this post</span>
   <div class="text-center flex flex-wrap gap-1">
     {
       SHARE_LINKS.map((social) => {
         const IconComponent = iconMap[social.icon as keyof typeof iconMap];
         return (
           <LinkButton
-            href={`${social.href + URL}`}
+            href={social.href + shareUrl}
             class="p-3 sm:p-2 hover:rotate-6"
             title={social.linkTitle}
           >

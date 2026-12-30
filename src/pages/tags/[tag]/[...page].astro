@@ -1,15 +1,16 @@
 ---
 import { getCollection } from "astro:content";
 import type { GetStaticPathsOptions } from "astro";
-import Card from "@/components/Card.astro";
+import Arrow from "@/components/Arrow.astro";
 import Footer from "@/components/Footer.astro";
 import Header from "@/components/Header.astro";
 import Pagination from "@/components/Pagination.astro";
 import { SITE } from "@/config";
 import Layout from "@/layouts/Layout.astro";
-import Main from "@/layouts/Main.astro";
+import { getPath } from "@/utils/getPath";
 import getPostsByTag from "@/utils/getPostsByTag";
 import getUniqueTags from "@/utils/getUniqueTags";
+import { topicName } from "@/utils/topicName";
 
 export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
   const posts = await getCollection("blog");
@@ -26,25 +27,50 @@ export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
   });
 }
 
-const params = Astro.params;
-const { tag } = params;
 const { page, tagName } = Astro.props;
+const heading = topicName(tagName);
+const pageLabel = page.currentPage > 1 ? " · Page " + page.currentPage : "";
 ---
-
-<Layout title={`Tag: ${tagName} | ${SITE.title}`}>
+<Layout title={`${heading} articles${pageLabel} | ${SITE.title}`} description={`Writing by Alonso Astroza on ${heading}, including “${page.data[0].data.title}”.`} unlisted={page.total < 2}>
   <Header />
-  <Main
-    pageTitle={[`Tag:`, `${tagName}`]}
-    titleTransition={tag}
-    pageDesc={`All the articles with the tag "${tagName}".`}
-  >
-    <h1 slot="title" transition:name={tag}>{`Tag:${tag}`}</h1>
+  <main id="main-content" class="wrap">
+    <h1 class="poster">{heading}<span>.</span></h1>
     <ul>
-      {page.data.map((data) => <Card {...data} />)}
+      {page.data.map(post => (
+        <li>
+          <a href={getPath(post.id, post.filePath)}>
+            <time datetime={post.data.pubDatetime.toISOString()}>{post.data.pubDatetime.toLocaleDateString("en-GB", {day:"numeric", month:"short", year:"numeric", timeZone:"UTC"})}</time>
+            <div>
+              <h2>{post.data.title}</h2>
+              <p>{post.data.description}</p>
+            </div>
+            <Arrow dir="right" size={24}/>
+          </a>
+        </li>
+      ))}
     </ul>
-  </Main>
-
-  <Pagination {page} />
-
-  <Footer noMarginTop={page.lastPage > 1} />
+    <Pagination {page} />
+    <div class="more">
+      <a class="line-link" href="/tags">All topics <Arrow dir="right" size={18}/></a>
+      <a class="line-link" href="/posts">All writing <Arrow dir="right" size={18}/></a>
+    </div>
+  </main>
+  <Footer />
 </Layout>
+<style>
+  main { flex:1; padding:clamp(2.8rem,6vw,6.5rem) 0 5rem; }
+  main#main-content > h1.poster { font:400 clamp(3.3rem,7.25vw,7rem)/1.06 var(--poster); letter-spacing:-.02em; margin-bottom:2.7rem; text-wrap:balance; overflow-wrap:anywhere; }
+  span, li a:hover h2 { color:var(--accent); }
+  ul { border-bottom:1px solid var(--border); }
+  li a { border-top:1px solid var(--border); display:grid; grid-template-columns:minmax(8rem,1fr) 3.2fr auto; align-items:start; gap:2rem; padding:2rem 0; }
+  h2 { font:640 clamp(1.46rem,2.55vw,2.5rem)/1.16 var(--display); letter-spacing:-.043em; text-wrap:pretty; }
+  time, p { color:var(--secondary); }
+  p { margin:.85rem 0 0; font-size:1.1rem; max-width:62ch; text-wrap:pretty; }
+  .more { display:flex; gap:1.5rem; margin-top:2rem; }
+  @media(max-width:760px) {
+    main { padding:2rem 0 3rem; }
+    li a { grid-template-columns:1fr auto; gap:.8rem; padding:1.6rem 0; }
+    li div { grid-area:2/1/3/3; }
+    main#main-content > h1.poster { font-size:min(13vw,5rem); margin-bottom:1.75rem; }
+  }
+</style>

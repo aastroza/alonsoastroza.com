@@ -1,10 +1,10 @@
 import type { APIRoute } from "astro";
 
-const getRobotsTxt = (sitemapURL: URL) => `
-User-agent: *
+const getRobotsTxt = (sitemapURL: URL) => `User-agent: *
 Allow: /
 
 Sitemap: ${sitemapURL.href}
+Sitemap: ${new URL("sitemap-videos.xml", sitemapURL).href}
 `;
 
 export const GET: APIRoute = ({ site }) => {

@@ -1,78 +1,232 @@
 ---
+import { featuredTalks } from "@/components/portfolio/films";
 import { SITE } from "@/config";
-import { SOCIALS } from "@/constants";
-export interface Props {
-  type: "BlogPosting" | "Person" | "WebSite";
-  data: any;
-}
+import { links } from "@/data-links";
+import type { getReel } from "@/utils/reel";
+import type { getWorkshop } from "@/utils/workshop";
+
+type Page = { title: string; description?: string };
+type Props =
+  | { type: "WebSite" | "ProfilePage"; data: Page }
+  | { type: "CollectionPage"; data: Page & { items: { title: string; href: string }[] } }
+  | { type: "VideoObject"; data: ReturnType<typeof getReel | typeof getWorkshop> }
+  | {
+      type: "BlogPosting";
+      data: Page & {
+        author?: string | null;
+        ogImage?: string;
+        pubDatetime: Date;
+        modDatetime?: Date | null;
+        url: string;
+        tags: string[];
+        wordCount: number;
+        readingTime: string;
+      };
+    };
 
 const { type, data } = Astro.props;
+const absolute = (path: string) => new URL(path, SITE.website).href;
+const es = Astro.url.pathname.startsWith("/es");
+const language = es ? "es" : "en";
+const here = absolute(Astro.url.pathname.replace(/\/$/, "") || "/");
+const siteId = absolute("/#website");
+const personId = absolute("/#alonso");
+const owner = { "@id": personId };
+const about = absolute(es ? "/es/about" : "/about");
+const person = {
+  "@type": "Person",
+  "@id": personId,
+  name: SITE.author,
+  alternateName: "Alonso Astroza Tagle",
+  url: SITE.profile,
+  image: absolute("/images/work/opening.webp"),
+  email: links.email.slice(7),
+  sameAs: [
+    links.github,
+    links.linkedin,
+    links.x,
+    links.substack,
+    links.udd,
+    links.ambassadorProfile,
+  ],
+  homeLocation: {
+    "@type": "City",
+    name: "Santiago",
+    containedInPlace: { "@type": "Country", name: "Chile" },
+  },
+  jobTitle: ["AI Engineer", "Deputy Director of Industry Partnerships"],
+  worksFor: {
+    "@type": "Organization",
+    name: "Instituto de Data Science, Universidad del Desarrollo",
+  },
+  memberOf: {
+    "@type": "OrganizationRole",
+    roleName: "Latin America Regional Lead",
+    memberOf: { "@type": "Organization", name: "OpenAI Codex Ambassadors", url: links.regional },
+  },
+  alumniOf: { "@type": "CollegeOrUniversity", name: "Universidad de Chile" },
+  knowsAbout: ["Developer relations", "AI engineering", "Technical education", "Chilean Spanish"],
+  description: es ? SITE.descEs : SITE.desc,
+};
+const graph: object[] = [person];
+const page = {
+  "@id": here + "#page",
+  url: here,
+  name: data.title,
+  description: data.description ?? SITE.desc,
+  inLanguage: language,
+  isPartOf: { "@id": siteId },
+  author: owner,
+};
 
-let structuredData = {};
-const siteImageUrl = new URL(SITE.ogImage || "avatar.svg", SITE.website).href;
-const sameAs = SOCIALS.filter((social) => social.active)
-  .map((social) => social.href)
-  .filter((href) => href.startsWith("http"));
-
-if (type === "BlogPosting") {
-  structuredData = {
-    "@context": "https://schema.org",
-    "@type": "BlogPosting",
+if (type === "WebSite" || type === "ProfilePage") {
+  const projects = [
+    {
+      "@type": "Organization",
+      "@id": links.codex + "#community",
+      name: "Codex para Todos",
+      url: links.codex,
+      founder: owner,
+    },
+    {
+      "@type": "Organization",
+      "@id": links.iadevs + "#community",
+      name: "IADevs",
+      url: links.iadevs,
+      founder: owner,
+    },
+    {
+      "@type": "CreativeWork",
+      "@id": links.data + "#project",
+      name: "DataRisas",
+      url: links.data,
+      author: owner,
+      creditText: es ? "Alonso Astroza, autor principal" : "Alonso Astroza, lead author",
+      mainEntityOfPage: links.credits,
+    },
+  ];
+  graph.push(
+    {
+      ...page,
+      "@type": type === "ProfilePage" ? "ProfilePage" : "WebPage",
+      mainEntity: owner,
+      mentions: projects.map((item) => ({ "@id": item["@id"] })),
+      ...(type === "WebSite"
+        ? {
+            relatedLink: [
+              about,
+              absolute(es ? "/es/reel" : "/reel"),
+              absolute(es ? "/es/workshop" : "/workshop"),
+              ...featuredTalks(es).map(({ href }) => href),
+            ],
+          }
+        : {}),
+    },
+    ...projects
+  );
+  if (type === "WebSite") {
+    graph.push({
+      "@type": "WebSite",
+      "@id": siteId,
+      name: SITE.title,
+      url: SITE.website,
+      inLanguage: ["en", "es"],
+      publisher: owner,
+      description: SITE.desc,
+      potentialAction: {
+        "@type": "SearchAction",
+        target: absolute("/search") + "?q={search_term_string}",
+        "query-input": "required name=search_term_string",
+      },
+    });
+  }
+} else if (type === "CollectionPage") {
+  graph.push({
+    ...page,
+    "@type": type,
+    mainEntity: {
+      "@type": "ItemList",
+      itemListElement: data.items.map((item, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        name: item.title,
+        url: absolute(item.href),
+      })),
+    },
+  });
+} else if (type === "VideoObject") {
+  const videoId = here + "#video";
+  const workshop = "note" in data;
+  graph.push(
+    { ...page, "@type": "WebPage", mainEntity: { "@id": videoId } },
+    {
+      "@type": type,
+      "@id": videoId,
+      url: here,
+      name: SITE.author + " | " + data.title,
+      description: data.description,
+      inLanguage: "es",
+      thumbnailUrl: absolute(data.poster),
+      contentUrl: absolute(data.file),
+      // The workshop recap was posted to X on September 12. The event itself was September 5.
+      uploadDate: workshop ? "2026-09-12" : "2026-12-30",
+      duration: `PT${data.duration}S`,
+      encodingFormat: "video/mp4",
+      caption: workshop
+        ? es
+          ? "Subtítulos en español"
+          : "English subtitles"
+        : {
+            "@type": "MediaObject",
+            inLanguage: "en",
+            encodingFormat: "text/vtt",
+            contentUrl: absolute(data.subtitles),
+          },
+      hasPart: data.chapters.map((chapter, i) => ({
+        "@type": "Clip",
+        name: chapter.title,
+        startOffset: chapter.start,
+        endOffset: data.chapters[i + 1]?.start ?? data.duration,
+        url: here + "?t=" + chapter.start,
+      })),
+      transcript: data.chapters.map((chapter) => chapter.text).join(" "),
+      creator: workshop
+        ? {
+            "@type": "Organization",
+            name: "Facultad de Ingeniería, Universidad del Desarrollo",
+            url: links.mobileArticle,
+          }
+        : owner,
+      ...(workshop ? { contributor: owner, isBasedOn: links.mobile } : {}),
+      about: owner,
+      publisher: owner,
+    }
+  );
+} else if (type === "BlogPosting") {
+  graph.push({
+    "@type": type,
+    "@id": data.url + "#article",
+    url: data.url,
     headline: data.title,
     description: data.description,
-    author: {
-      "@type": "Person",
-      name: data.author || SITE.author,
-      url: SITE.profile,
-    },
+    inLanguage: language,
+    author:
+      data.author && data.author !== SITE.author ? { "@type": "Person", name: data.author } : owner,
     datePublished: data.pubDatetime.toISOString(),
-    dateModified: data.modDatetime?.toISOString() || data.pubDatetime.toISOString(),
-    publisher: {
-      "@type": "Person",
-      name: SITE.author,
-      logo: {
-        "@type": "ImageObject",
-        url: siteImageUrl,
-      },
-    },
-    mainEntityOfPage: {
-      "@type": "WebPage",
-      "@id": data.url,
-    },
-    image: data.ogImage || siteImageUrl,
-    articleSection: data.tags?.[0] || "Technology",
-    keywords: data.tags?.join(", ") || "",
+    dateModified: (data.modDatetime ?? data.pubDatetime).toISOString(),
+    publisher: owner,
+    isPartOf: { "@id": siteId },
+    mainEntityOfPage: { "@type": "WebPage", "@id": data.url },
+    image: data.ogImage || absolute(SITE.ogImage),
+    articleSection: data.tags[0] || "Technology",
+    keywords: data.tags.join(", "),
     wordCount: data.wordCount,
-    timeRequired: data.readingTime,
-  };
-} else if (type === "Person") {
-  structuredData = {
-    "@context": "https://schema.org",
-    "@type": "Person",
-    name: SITE.author,
-    url: SITE.website,
-    image: siteImageUrl,
-    sameAs,
-    description: SITE.desc,
-  };
-} else if (type === "WebSite") {
-  structuredData = {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: SITE.title,
-    url: SITE.website,
-    description: SITE.desc,
-    author: {
-      "@type": "Person",
-      name: SITE.author,
-    },
-    potentialAction: {
-      "@type": "SearchAction",
-      target: `${SITE.website}search?q={search_term_string}`,
-      "query-input": "required name=search_term_string",
-    },
-  };
+    timeRequired: `PT${parseInt(data.readingTime, 10)}M`,
+  });
 }
+const json = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(
+  /</g,
+  "\\u003c"
+);
 ---
-
-<script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+<script is:inline type="application/ld+json" set:html={json} />
