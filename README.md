@@ -64,7 +64,7 @@ Run `npm run build:check` to type-check the site and rebuild the search index. T
 - `npm run check:site` checks the compiled HTML, languages, sitemap, structured data, chapter links and internal references in `dist/`.
 - `npm run preview` serves that output. Test `/reel?t=26`, `/es/workshop?t=41.5`, `/es#events` and `/es/search?q=humor` to exercise deep links and the localized search.
 
-The production origin is configured in `src/consts.ts`. Navigation, social cards, RSS, the sitemap and JSON-LD use the same origin. Each main page advertises a Markdown alternate. The optional `Accept: text/markdown` rewrites, permanent redirects and response headers are configured in `vercel.json` and should be checked on the deployment host.
+The production origin is configured in `src/consts.ts`. Navigation, social cards, RSS, the sitemap and JSON-LD use the same origin. Each main page advertises a Markdown alternate. In `vercel.json`, conditional `routes` select Markdown before the CDN resolves static HTML. Ordinary `rewrites` run too late for these paths. After deployment, check both `curl -I https://www.alonsoastroza.com/reel` and `curl -I -H "Accept: text/markdown" https://www.alonsoastroza.com/reel`. Both should return `Vary: Accept` with the requested content type.
 
 ## License
 

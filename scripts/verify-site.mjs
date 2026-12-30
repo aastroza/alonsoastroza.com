@@ -22,6 +22,16 @@ const check = (ok, message) => {
   if (!ok) failures.push(message);
 };
 
+// These paths already have HTML files, so only pre-filesystem routes can select Markdown.
+function markdownPath(path, accept) {
+  for (const rule of deploy.routes ?? []) {
+    const header = rule.has?.find((h) => h.type === "header" && h.key === "accept");
+    if (!header || !new RegExp(header.value).test(accept)) continue;
+    const source = new RegExp(rule.src);
+    if (source.test(path)) return path.replace(source, rule.dest);
+  }
+}
+
 function* walk(node) {
   if (node.tagName) yield node;
   for (const child of node.childNodes ?? []) yield* walk(child);
@@ -69,6 +79,22 @@ for (const file of files.filter((f) => f.endsWith(".html"))) {
   const canonical = findLink("rel", "canonical");
   const es = path === "/es" || path.startsWith("/es/");
   const unprefixed = es ? path.slice(3) || "/" : path;
+  const markdown = findLink("type", "text/markdown");
+  if (markdown) {
+    for (const accept of ["text/markdown", "text/markdown, text/html;q=0.8"]) {
+      checkPage(
+        markdownPath(path, accept) === new URL(markdown).pathname,
+        "Markdown routing disagrees with alternate"
+      );
+    }
+    for (const accept of ["*/*", "text/html", "text/markdown;q=0", "text/html, text/markdown"]) {
+      checkPage(!markdownPath(path, accept), "unexpected Markdown response for " + accept);
+    }
+    checkPage(
+      markdownVary.some((rule) => rule.test(path)),
+      "missing Vary header for Markdown"
+    );
+  }
   checkPage(all("html")[0]?.attrs.lang === (es ? "es" : "en"), "wrong language");
   checkPage(
     hidden || (canonical && canonical === meta("og:url")),
@@ -84,13 +110,8 @@ for (const file of files.filter((f) => f.endsWith(".html"))) {
       checkPage(findLink("hreflang", lang) === absolute(expected), "invalid alternate " + lang);
     }
     if (!hidden) {
-      const alternate = findLink("type", "text/markdown");
       const md = unprefixed === "/" ? (es ? "/es/index.md" : "/index.md") : path + ".md";
-      checkPage(alternate === absolute(md), "wrong Markdown alternate");
-      checkPage(
-        markdownVary.some((rule) => rule.test(path)),
-        "missing Vary header for Markdown"
-      );
+      checkPage(markdown === absolute(md), "wrong Markdown alternate");
       if (existsSync("dist" + md)) {
         const text = read(md.slice(1));
         checkPage(!text.includes("](/"), "relative link in standalone Markdown");

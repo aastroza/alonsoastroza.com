@@ -32,61 +32,51 @@
       "permanent": true
     }
   ],
-  "rewrites": [
+  "routes": [
     {
-      "source": "/",
+      "src": "^/$",
       "has": [
         {
           "type": "header",
           "key": "accept",
-          "value": ".*text/markdown.*"
+          "value": "^text/markdown(?:\\s*;\\s*q=(?:1(?:\\.0+)?|0?\\.\\d*[1-9]\\d*))?(?:\\s*,.*)?$"
         }
       ],
-      "destination": "/index.md"
+      "dest": "/index.md",
+      "headers": {
+        "Vary": "Accept",
+        "Content-Type": "text/markdown; charset=utf-8"
+      }
     },
     {
-      "source": "/es",
+      "src": "^/es$",
       "has": [
         {
           "type": "header",
           "key": "accept",
-          "value": ".*text/markdown.*"
+          "value": "^text/markdown(?:\\s*;\\s*q=(?:1(?:\\.0+)?|0?\\.\\d*[1-9]\\d*))?(?:\\s*,.*)?$"
         }
       ],
-      "destination": "/es/index.md"
+      "dest": "/es/index.md",
+      "headers": {
+        "Vary": "Accept",
+        "Content-Type": "text/markdown; charset=utf-8"
+      }
     },
     {
-      "source": "/:page(about|posts|reel|workshop)",
+      "src": "^/((?:es/)?(?:about|posts|reel|workshop)|posts/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*)$",
       "has": [
         {
           "type": "header",
           "key": "accept",
-          "value": ".*text/markdown.*"
+          "value": "^text/markdown(?:\\s*;\\s*q=(?:1(?:\\.0+)?|0?\\.\\d*[1-9]\\d*))?(?:\\s*,.*)?$"
         }
       ],
-      "destination": "/:page.md"
-    },
-    {
-      "source": "/es/:page(about|posts|reel|workshop)",
-      "has": [
-        {
-          "type": "header",
-          "key": "accept",
-          "value": ".*text/markdown.*"
-        }
-      ],
-      "destination": "/es/:page.md"
-    },
-    {
-      "source": "/posts/:path([a-zA-Z0-9_/-]+)",
-      "has": [
-        {
-          "type": "header",
-          "key": "accept",
-          "value": ".*text/markdown.*"
-        }
-      ],
-      "destination": "/posts/:path.md"
+      "dest": "/$1.md",
+      "headers": {
+        "Vary": "Accept",
+        "Content-Type": "text/markdown; charset=utf-8"
+      }
     }
   ],
   "headers": [
