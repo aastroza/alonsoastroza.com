@@ -7,6 +7,7 @@ import { links } from "@/data-links";
 import Layout from "@/layouts/Layout.astro";
 import { getReel } from "@/utils/reel";
 import { getWorkshop } from "@/utils/workshop";
+import PlaybackHelp from "./PlaybackHelp.astro";
 import ReelMedia from "./ReelMedia.astro";
 
 interface Props {
@@ -42,6 +43,7 @@ const title = workshop
           <span><svg width="15" height="18" viewBox="0 0 15 18" aria-hidden="true"><path fill="currentColor" d="M1 .5L15 9 1 17.5Z"/></svg>{length}</span>
         </button>
       </div>
+      <PlaybackHelp es={es} file={"fallbackFile" in film ? film.fallbackFile : film.file} compact={!workshop}/>
       {"mobileFile" in film ? (
         <p id="video-info">{film.audioLabel}</p>
       ) : (
@@ -81,16 +83,12 @@ const title = workshop
   <Footer />
 </Layout>
 <script>
-  import { prepareSubtitles } from "@/utils/videoPlayback";
+  import { preparePlayback } from "@/utils/videoPlayback";
 
   document.addEventListener("astro:page-load", () => {
     const player = document.querySelector<HTMLVideoElement>("main video[data-duration]");
     if (!player) return;
-    prepareSubtitles(player);
-    const portrait = player.querySelector<HTMLSourceElement>("source[media]");
-    if (portrait?.dataset.poster && matchMedia(portrait.media).matches) {
-      player.poster = portrait.dataset.poster;
-    }
+    const startPlayback = preparePlayback(player, player.closest(".screen")!);
     const chapters = document.querySelectorAll<HTMLAnchorElement>("a.seek");
     // A seek before loadedmetadata can be lost, especially on WebKit.
     let pending: number | undefined;
@@ -132,7 +130,7 @@ const title = workshop
       player.addEventListener("error", showControls, { once:true });
       play.onclick = () => {
         showControls();
-        player.play().catch(() => {});
+        startPlayback();
         player.focus({preventScroll:true});
       };
     }
@@ -143,7 +141,7 @@ const title = workshop
         showControls();
         seek(Number(link.dataset.start));
         history.replaceState(history.state, "", link.href);
-        player.play().catch(() => {});
+        startPlayback();
         player.focus({preventScroll:true});
         player.scrollIntoView({behavior:"instant", block:"center"});
       };

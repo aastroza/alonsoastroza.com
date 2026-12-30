@@ -1,0 +1,21 @@
+---
+interface Props {
+  es: boolean;
+  file: string;
+  compact?: boolean;
+}
+const { es, file, compact = false } = Astro.props;
+---
+<div data-playback-help hidden>
+  <span role="status">{es ? "¿No parte el video?" : "Video not playing?"}</span>
+  <button type="button">{es ? "Reintentar" : "Try again"}</button>
+  <a href={file} target="_blank" rel="noopener" data-astro-reload>
+    {compact ? (es ? "Abrir MP4 liviano" : "Open smaller MP4") : (es ? "Abrir MP4" : "Open MP4")}
+  </a>
+</div>
+<style>
+  div:not([hidden]) { display:flex; align-items:center; flex-wrap:wrap; gap:0 1.2rem; padding:.6rem 1rem; background:var(--ink); color:var(--paper); font-size:.95rem; }
+  button, a { display:inline-flex; align-items:center; min-height:44px; color:var(--paint); font-weight:700; text-decoration:underline; text-underline-offset:.2em; }
+  :is(button,a):focus-visible { outline-color:var(--paint); }
+  @media (max-width:600px) { span { width:100%; } }
+</style>

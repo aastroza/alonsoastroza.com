@@ -183,6 +183,8 @@ export function getReel(es: boolean) {
     lines: scenes.flatMap((scene) => scene.lines),
     file: "/media/alonso-astroza-36.mp4",
     mobileFile: "/media/alonso-astroza-36-mobile.mp4",
+    // The standalone system player can't load our WebVTT, so this copy includes the translation.
+    fallbackFile: "/media/alonso-astroza-36-lite.mp4",
     poster: "/media/workshop.webp",
     mobilePoster: "/media/workshop-mobile.webp",
     path: es ? "/es/reel" : "/reel",

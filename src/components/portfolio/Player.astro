@@ -2,6 +2,7 @@
 import { links } from "@/data-links";
 import { getReel } from "@/utils/reel";
 import { films } from "./films";
+import PlaybackHelp from "./PlaybackHelp.astro";
 import ReelMedia from "./ReelMedia.astro";
 import SourceLink from "./SourceLink.astro";
 
@@ -36,6 +37,7 @@ const related: Record<string, [string, string]> = {
   </dialog>
   <template data-clip="reel">
     <ReelMedia reel={reel} dialog/>
+    <PlaybackHelp es={es} file={reel.fallbackFile} compact/>
     <div class="copy">
       <h2 id="now-playing">{reel.title}</h2>
       <p id="reel-description">{reel.audioLabel}</p>
@@ -56,6 +58,7 @@ const related: Record<string, [string, string]> = {
             <p role="status">{es ? "Cargando publicación de X…" : "Loading post from X…"}</p>
           </div>
         }
+        {film.recording && <PlaybackHelp es={es} file={film.recording.file}/>}
         <div class="copy">
           <h2 id="now-playing">{film.title}</h2>
           <p>{film.context}</p>
@@ -72,7 +75,7 @@ const related: Record<string, [string, string]> = {
   ))}
 </video-theater>
 <script>
-  import { prepareSubtitles } from "@/utils/videoPlayback";
+  import { preparePlayback } from "@/utils/videoPlayback";
 
   type TwitterApi = {
     widgets: {
@@ -107,13 +110,13 @@ const related: Record<string, [string, string]> = {
         const template = this.querySelector<HTMLTemplateElement>(`template[data-clip="${link.dataset.film}"]`);
         if (!template || !dialog.showModal) return;
         event.preventDefault();
-        viewer.replaceChildren(template.content.cloneNode(true));
+        viewer.replaceChildren(document.importNode(template.content, true));
         dialog.showModal();
         dialog.scrollTop = 0;
         const recording = viewer.querySelector("video");
         if (recording) {
-          prepareSubtitles(recording);
-          recording.play().catch(() => {});
+          const play = preparePlayback(recording, viewer);
+          play();
         }
         const post = viewer.querySelector<HTMLElement>("[data-post]");
         if (post) this.mountPost(post);

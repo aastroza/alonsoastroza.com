@@ -38,8 +38,8 @@ export function featuredTalks(es: boolean): Talk[] {
       title: es ? "La app que hice para mi abuela" : "The app I built for my grandmother",
       talkTitle: es ? "Nadie va a usar tu app" : "No one’s going to use your app",
       context: es
-        ? "Diseñé la app para mi abuela, con botones gigantes, fotos de Carrara y un árbol genealógico que seguimos completando en familia."
-        : "I designed the app for my grandmother, with extra-large buttons, photos of Carrara and a family tree we keep filling in together.",
+        ? "¿Qué cambia cuando diseñas para una sola persona? A partir de la app que hice para mi abuela, hablo del software como una forma de cuidado."
+        : "What changes when you design for just one person? Building an app for my grandmother taught me to see software as a form of care.",
       venue: "9punto5 · Valdivia, 2026",
       source: "9punto5",
       image: "9punto5-carrara",

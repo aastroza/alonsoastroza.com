@@ -19,7 +19,7 @@ const ring = es ? "VER EL VIDEO" : "PLAY MY REEL";
     }
     <div class="actions">
       <a class="action" href="#contact">{es ? "Hablemos" : "Get in touch"} <Mail width={19} height={19} aria-hidden="true"/></a>
-      <a class="explore" href="#work">{es ? "Ver proyectos" : "Explore my work"} <Arrow dir="down" size={19}/></a>
+      <a class="action profile" href={es ? "/es/about" : "/about"}>{es ? "Sobre mí" : "About me"} <Arrow dir="right" size={19}/></a>
     </div>
   </div>
   <div class="stage">
@@ -74,10 +74,10 @@ const ring = es ? "VER EL VIDEO" : "PLAY MY REEL";
   .bio { margin-top:clamp(1.45rem,2.1vw,2.1rem); font-size:clamp(1.1rem,1.46vw,1.45rem); line-height:1.45; max-width:39ch; letter-spacing:-.025em; text-wrap:balance; }
   .bio a { font-weight:700; text-decoration:underline; text-decoration-color:color-mix(in srgb, currentColor 32%,transparent); text-decoration-thickness:1px; text-underline-offset:.19em; }
   .bio a:hover { text-decoration-color:var(--accent); }
-  .actions { display:flex; align-items:center; gap:clamp(1.25rem,2.1vw,2.25rem); margin-top:clamp(1.5rem,2.3vw,2.6rem); }
-  .explore { display:inline-flex; align-items:center; gap:.5rem; font-size:1rem; font-weight:660; padding:.78rem 0; letter-spacing:-.025em; }
-  .explore :global(svg) { transition:transform .25s ease; }
-  .explore:hover :global(svg) { transform:translateY(4px); }
+  .actions { display:flex; align-items:center; flex-wrap:wrap; gap:1rem; margin-top:clamp(1.5rem,2.3vw,2.6rem); }
+  .profile { color:var(--foreground); background:transparent; box-shadow:inset 0 0 0 1.5px currentColor; }
+  .profile:hover { background:var(--paint); color:var(--ink); box-shadow:none; }
+  .profile:hover :global(svg) { transform:translateX(3px); }
   .stage { position:absolute; bottom:-1px; right:calc(var(--gutter) - 1.4vw); width:min(53vw, 52rem); height:94%; display:flex; align-items:flex-end; justify-content:center; }
   .art { display:block; height:100%; width:auto; max-width:100%; overflow:visible; }
   .sun { transform-origin:935px 662px; animation:rise .65s .03s cubic-bezier(.19,1,.22,1) backwards; }
@@ -103,7 +103,7 @@ const ring = es ? "VER EL VIDEO" : "PLAY MY REEL";
     .hero { padding-block:2.5rem 3.2rem; }
     .stage { right:1.5%; width:53%; }
     .reel { width:7.65rem; right:10.2%; }
-    .actions { gap:1rem; }
+    .actions { gap:.85rem; }
     .actions a { font-size:.96rem; }
     .action { padding-inline:1.1rem; }
   }
@@ -112,7 +112,7 @@ const ring = es ? "VER EL VIDEO" : "PLAY MY REEL";
     .intro { width:100%; text-align:center; }
     h1 { font-size:min(21.1vw,8.8rem); }
     .bio { margin:1.35rem auto 0; font-size:clamp(1rem,3vw,1.24rem); max-width:39ch; line-height:1.44; }
-    .actions { justify-content:center; margin-top:1.3rem; gap:1.35rem; }
+    .actions { justify-content:center; margin-top:1.3rem; }
     .stage { position:relative; margin:1.35rem auto 0; width:min(88vw,29rem); height:auto; right:auto; }
     .art { width:100%; height:auto; }
     .reel { width:26%; bottom:8%; right:9%; }
@@ -120,7 +120,7 @@ const ring = es ? "VER EL VIDEO" : "PLAY MY REEL";
   }
   @media(max-width:380px) {
     .hero { padding-top:1.65rem; }
-    .actions { gap:1rem; }
+    .actions { gap:.65rem; }
     .actions a { font-size:.87rem; }
     .action { padding:.9rem 1rem; gap:.4rem; }
   }

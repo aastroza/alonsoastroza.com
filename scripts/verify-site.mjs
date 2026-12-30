@@ -133,6 +133,11 @@ for (const file of files.filter((f) => f.endsWith(".html"))) {
     const person = graph.find((n) => n["@type"] === "Person");
     checkPage(person?.["@id"] === absolute("/#alonso"), "missing or inconsistent author ID");
     if (unprefixed === "/") {
+      const profile = all("a").find((link) => link.attrs.class?.split(" ").includes("profile"));
+      checkPage(
+        profile?.attrs.href === (es ? "/es/about" : "/about"),
+        "missing localized About button in the introduction"
+      );
       const linksIn = (id) => {
         const section = elements[nodes.findIndex((node) => node.attrs.id === id)];
         if (!section) return [];
@@ -165,6 +170,14 @@ for (const file of files.filter((f) => f.endsWith(".html"))) {
         ({ attrs }) => attrs.type === "video/mp4" && !attrs.media
       );
       checkPage(video?.contentUrl === absolute(defaultVideo?.attrs.src), "video URL mismatch");
+      const fallback = all("a").find((link) => link.attrs.href?.endsWith(".mp4"));
+      checkPage(
+        fallback &&
+          fallback.attrs.href !== defaultVideo?.attrs.src &&
+          fallback.attrs.target === "_blank" &&
+          "data-astro-reload" in fallback.attrs,
+        "missing standalone MP4 fallback"
+      );
       checkPage(
         all("source").some(({ attrs }) => attrs.media && attrs.type === "video/mp4"),
         "missing portrait edit"
@@ -218,6 +231,10 @@ for (const file of files.filter((f) => f.endsWith(".html"))) {
     if (unprefixed === "/reel" || unprefixed === "/workshop") {
       const video = graph.find((n) => n["@type"] === "VideoObject");
       const player = all("video")[0]?.attrs;
+      checkPage(
+        all("div").some(({ attrs }) => "data-playback-help" in attrs && "hidden" in attrs),
+        "missing on-demand playback recovery"
+      );
       checkPage(
         player && "controls" in player && "playsinline" in player && player.preload === "none",
         "watch page needs native controls and on-demand video"
