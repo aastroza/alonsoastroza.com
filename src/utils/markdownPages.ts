@@ -19,7 +19,7 @@ export function markdown(content: string, es = false) {
 }
 
 function contact(es: boolean) {
-  return `[Email](${links.email}) · [GitHub](${links.github}) · [LinkedIn](${links.linkedin}) · [${es ? "CV" : "Résumé"}](${links.resume})`;
+  return `[${es ? "Escríbeme" : "Get in touch"}](${absolute(links.contact(es))}) · [GitHub](${links.github}) · [LinkedIn](${links.linkedin}) · [${es ? "CV" : "Résumé"}](${links.resume})`;
 }
 
 export function homeMarkdown(es: boolean) {

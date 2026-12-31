@@ -43,7 +43,7 @@ const related: Record<string, [string, string]> = {
       <p id="reel-description">{reel.audioLabel}</p>
       <div class="sources">
         <SourceLink href={reel.path}>{es ? "Transcripción y proyectos" : "Transcript and projects"}</SourceLink>
-        <SourceLink href={links.email}>{es ? "Escríbeme" : "Get in touch"}</SourceLink>
+        <SourceLink href={links.contact(es)}>{es ? "Escríbeme" : "Get in touch"}</SourceLink>
       </div>
     </div>
   </template>
@@ -122,6 +122,11 @@ const related: Record<string, [string, string]> = {
         if (post) this.mountPost(post);
       }, { signal, capture:true });
       dialog.addEventListener("click", event => {
+        // A same-page anchor doesn't trigger a navigation or close the modal.
+        if (event.target instanceof Element && event.target.closest('a[href$="#contact"]')) {
+          dialog.close();
+          return;
+        }
         if (event.target !== dialog) return;
         const box = dialog.getBoundingClientRect();
         if (event.clientX < box.left || event.clientX > box.right ||

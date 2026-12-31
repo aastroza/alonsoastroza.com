@@ -14,6 +14,7 @@ const sitemap = new Set();
 const titles = new Set();
 const videoPages = new Map();
 const featuredTalks = new Map();
+const contactForms = new Set();
 const deploy = JSON.parse(readFileSync("vercel.json", "utf8"));
 const markdownVary = deploy.headers
   .filter((rule) => rule.headers.some((h) => h.key === "Vary" && h.value.includes("Accept")))
@@ -79,6 +80,24 @@ for (const file of files.filter((f) => f.endsWith(".html"))) {
   const canonical = findLink("rel", "canonical");
   const es = path === "/es" || path.startsWith("/es/");
   const unprefixed = es ? path.slice(3) || "/" : path;
+  const contact = (es ? "/es" : "/") + "#contact";
+  // Keep visitors in the right language. Sharing an article by email has no recipient.
+  const links = all("a").map((link) => link.attrs.href);
+  checkPage(links.includes(contact), "missing localized contact link");
+  checkPage(!links.some((href) => /^mailto:[^?]/i.test(href)), "exposed contact address");
+  if (unprefixed === "/") {
+    const frames = all("iframe").filter(({ attrs }) =>
+      attrs.src?.startsWith("https://tally.so/embed/")
+    );
+    const embed = frames[0]?.attrs;
+    const id = embed && new URL(embed.src).pathname.split("/").pop();
+    checkPage(
+      frames.length === 1 && id && embed.title && embed.loading === "lazy",
+      "expected one named, lazy-loaded Tally form"
+    );
+    checkPage(links.includes("https://tally.so/r/" + id), "missing direct form link");
+    if (id) contactForms.add(id);
+  }
   const markdown = findLink("type", "text/markdown");
   if (markdown) {
     for (const accept of ["text/markdown", "text/markdown, text/html;q=0.8"]) {
@@ -115,6 +134,9 @@ for (const file of files.filter((f) => f.endsWith(".html"))) {
       if (existsSync("dist" + md)) {
         const text = read(md.slice(1));
         checkPage(!text.includes("](/"), "relative link in standalone Markdown");
+        if (["/", "/about", "/reel"].includes(unprefixed)) {
+          checkPage(text.includes(absolute(contact)), "wrong contact link in Markdown");
+        }
       }
     }
   }
@@ -132,6 +154,10 @@ for (const file of files.filter((f) => f.endsWith(".html"))) {
     const graph = text ? JSON.parse(text)["@graph"] : [];
     const person = graph.find((n) => n["@type"] === "Person");
     checkPage(person?.["@id"] === absolute("/#alonso"), "missing or inconsistent author ID");
+    checkPage(
+      !person?.email && person?.contactPoint?.url === absolute(contact),
+      "author contact metadata must point to the form"
+    );
     if (unprefixed === "/") {
       const profile = all("a").find((link) => link.attrs.class?.split(" ").includes("profile"));
       checkPage(
@@ -268,6 +294,18 @@ for (const file of files.filter((f) => f.endsWith(".html"))) {
     }
   }
 }
+
+check(contactForms.size === 2, "expected separate English and Spanish contact forms");
+const csp = deploy.headers
+  .flatMap((rule) => rule.headers)
+  .find((header) => header.key === "Content-Security-Policy")?.value;
+check(
+  csp
+    ?.match(/frame-src\s+([^;]+)/)?.[1]
+    .split(/\s+/)
+    .includes("https://tally.so"),
+  "Tally is missing from the frame policy"
+);
 
 const videoIndex = read("sitemap-videos.xml");
 check(

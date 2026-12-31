@@ -35,7 +35,8 @@ The English homepage lives at `/`. Spanish lives under `/es`. About, writing, se
 
 | Where to edit | Content |
 | --- | --- |
-| `src/data-links.ts` | Email, GitHub, the public Google Drive résumé and evidence links |
+| `src/data-links.ts` | Contact destinations, GitHub, the Google Drive résumé and evidence links |
+| `src/components/Footer.astro` | Localized Tally contact form, direct form link and social profiles |
 | `src/components/portfolio/` | Homepage, project narratives, media dialogs and shared watch page |
 | `src/components/portfolio/events.ts` | Codex para Todos attendance total, past events, dates and public sources |
 | `src/components/portfolio/films.ts` | Featured talks shared by On camera, On stage, Markdown and JSON-LD, plus the other recordings and X post views |

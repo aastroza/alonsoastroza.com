@@ -1,7 +1,8 @@
 export const links = {
   resume:
     "https://docs.google.com/document/d/1vvSYVmZNWEoNKU73iRtG5A_Ht0YqvacyiEQUQMh22-g/edit?usp=sharing",
-  email: "mailto:alonsoastroza@gmail.com",
+  contact: (es: boolean) => (es ? "/es#contact" : "/#contact"),
+  tallyId: (es: boolean) => (es ? "vX412Q" : "bZLyOo"),
   linkedin: "https://www.linkedin.com/in/aastrozacl/",
   github: "https://github.com/aastroza",
   x: "https://x.com/aastroza",

@@ -32,7 +32,7 @@ const title = workshop
     <div class="intro">
       <h1 class:list={{ compact: workshop && !es }}>{film.title}<span>.</span></h1>
       <p>{film.intro}</p>
-      <a class="action" href={links.email}>{es ? "Escríbeme" : "Get in touch"} <Arrow size={18}/></a>
+      <a class="action" href={links.contact(es)}>{es ? "Escríbeme" : "Get in touch"} <Arrow dir="right" size={18}/></a>
     </div>
     <div class="screen">
       <div class="stage">

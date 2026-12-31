@@ -86,10 +86,6 @@ export const SOCIAL_LINKS: SocialLink[] = [
     label: "LinkedIn",
   },
   {
-    href: "mailto:alonsoastroza@gmail.com",
-    label: "Email",
-  },
-  {
     href: "/rss.xml",
     label: "RSS",
   },
@@ -100,6 +96,5 @@ export const ICON_MAP: Record<string, string> = {
   GitHub: "github",
   X: "twitter",
   LinkedIn: "linkedin",
-  Email: "mail",
   RSS: "rss",
 };

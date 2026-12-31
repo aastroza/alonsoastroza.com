@@ -141,7 +141,7 @@ export function getReel(es: boolean) {
     },
     {
       title: es ? "Tu próxima aplicación" : "Your next app",
-      href: links.email,
+      href: links.contact(es),
       link: es ? "Escríbeme" : "Get in touch",
       description: es
         ? "De vuelta en el taller, un participante levanta su celular para mostrarle la pantalla a Alonso."

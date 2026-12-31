@@ -1,5 +1,6 @@
 ---
 import { SITE, SITE_TITLE } from "../consts";
+import { links } from "../data-links";
 ---
 
 <div id="sidebar">
@@ -56,7 +57,7 @@ import { SITE, SITE_TITLE } from "../consts";
       <a href="https://www.linkedin.com/in/aastrozacl/" target="_blank">
         <i class="fab fa-linkedin"></i>
       </a>
-      <a href="mailto:alonsoastroza@gmail.com">
+      <a href={links.contact(false)} aria-label="Get in touch">
         <i class="fas fa-envelope"></i>
       </a>
       <a href="/rss.xml" target="_blank">

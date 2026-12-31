@@ -48,7 +48,7 @@ const navigation = [
       <nav aria-label={es ? "Menú móvil" : "Mobile navigation"}>
         {navigation.map(([url, label]) => <a href={url}>{label}<Arrow dir="right"/></a>)}
         <a href={es ? "/es/search" : "/search"}>{es ? "Buscar" : "Search"}<Search width={20} height={20} /></a>
-        <a href={links.email}>{es ? "Escríbeme" : "Get in touch"}<Arrow /></a>
+        <a href={links.contact(es)}>{es ? "Escríbeme" : "Get in touch"}<Arrow dir="right" /></a>
       </nav>
     </details>
   </div>

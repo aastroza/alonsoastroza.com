@@ -1,5 +1,5 @@
 ---
-import Mail from "@/assets/icons/IconMail.svg";
+import Plane from "@/assets/icons/IconPlane.svg";
 import Arrow from "@/components/Arrow.astro";
 import { links } from "@/data-links";
 import { portraitPath } from "./portrait";
@@ -18,7 +18,7 @@ const ring = es ? "VER EL VIDEO" : "PLAY MY REEL";
       <p class="bio">I’m an AI engineer and one of two <a href={links.regional}>Latin America leads</a> for OpenAI’s Codex Ambassador program. I founded <a href={links.iadevs}>IADevs</a> and <a href={links.codex}>Codex para&nbsp;Todos</a> in Chile to teach people to build software with AI.</p>
     }
     <div class="actions">
-      <a class="action" href="#contact">{es ? "Hablemos" : "Get in touch"} <Mail width={19} height={19} aria-hidden="true"/></a>
+      <a class="action" href="#contact">{es ? "Hablemos" : "Get in touch"} <Plane width={22} height={20} aria-hidden="true"/></a>
       <a class="action profile" href={es ? "/es/about" : "/about"}>{es ? "Sobre mí" : "About me"} <Arrow dir="right" size={19}/></a>
     </div>
   </div>

@@ -40,7 +40,11 @@ const person = {
   alternateName: "Alonso Astroza Tagle",
   url: SITE.profile,
   image: absolute("/images/work/opening.webp"),
-  email: links.email.slice(7),
+  contactPoint: {
+    "@type": "ContactPoint",
+    url: absolute(links.contact(es)),
+    availableLanguage: ["en", "es"],
+  },
   sameAs: [
     links.github,
     links.linkedin,

@@ -67,7 +67,7 @@ const portraits = [
       </div>
       <p class="caption">{portraits.map(({ caption }, i) => <span hidden={i > 0}>{caption}</span>)}</p>
       <div class="actions" data-pagefind-ignore>
-        <a class="action" href={links.email}>{es ? "Escríbeme" : "Get in touch"} <Arrow size={18}/></a>
+        <a class="action" href={links.contact(es)}>{es ? "Escríbeme" : "Get in touch"} <Arrow dir="right" size={18}/></a>
         <a href={links.github} class="line-link">GitHub <Arrow size={17}/></a>
         <a href={links.resume} class="line-link" target="_blank" rel="noopener">{es ? "Ver mi CV" : "View résumé"} <Arrow size={17}/></a>
       </div>
